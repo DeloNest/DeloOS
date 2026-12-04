@@ -62,9 +62,18 @@ jobs:
           pacman-key --init
           pacman -Syu --noconfirm --needed archiso git
           iso/build-iso.sh --out out/iso
+          cd out/iso
+          for f in *.iso; do sha256sum "$f" > "$f.sha256"; done
+          # GitHub keeps release files under 2 GiB: a bigger ISO is published in parts
+          # (join: cat deloos-*.iso.part-* > deloos.iso, then check the .sha256).
+          for f in *.iso; do
+            if [ "$(stat -c %s "$f")" -ge 2000000000 ]; then
+              split -b 1900M -d "$f" "$f.part-" && rm "$f"
+            fi
+          done
       - name: Publish ISO
         uses: softprops/action-gh-release@v2
         with:
           tag_name: iso-${{ github.run_number }}
           name: DeloOS ISO (build ${{ github.run_number }})
-          files: out/iso/*.iso
+          files: out/iso/*
