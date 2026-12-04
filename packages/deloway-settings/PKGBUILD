@@ -11,7 +11,7 @@ pkgdesc="DeloOS system defaults (login screen, zram, DDC/CI, hotspot, firewall p
 arch=('any')
 url="https://github.com/DeloNest/DeloOS"
 license=('LicenseRef-DeloWay')
-depends=(deloway-shell sddm zram-generator ufw networkmanager)
+depends=(deloway-shell sddm zram-generator ufw networkmanager pacman-contrib polkit)
 backup=(etc/sddm.conf.d/10-deloos.conf etc/systemd/zram-generator.conf etc/pacman.d/deloos-mirrorlist)
 source=()
 

@@ -29,6 +29,7 @@ optdepends=(
   'nautilus: file manager (any file manager works)'
   'nvidia-utils: GPU usage, temperature and power on NVIDIA'
   'localsend-bin: Share (send files to phones and computers)'
+  'pacman-contrib: system updates from the shell on Arch (checkupdates)'
   'ttf-cairo: the default interface font'
   'deloway-icon-theme: the default app icons'
 )
