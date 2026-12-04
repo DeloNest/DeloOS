@@ -1,0 +1,5 @@
+# AUR packages DeloOS rebuilds into its own repository (built in this order).
+ttf-cairo
+localsend-bin
+libpamac-aur
+pamac-aur

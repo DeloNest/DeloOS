@@ -1,0 +1,25 @@
+# Maintainer: DeloNest <https://github.com/DeloNest>
+#
+# What makes an Arch install DeloOS: the login screen chosen, compressed swap in RAM,
+# DDC/CI for external-monitor brightness, the hotspot forwarder, the LocalSend firewall
+# profile and the [deloos] repository. Services are enabled by the installer.
+
+pkgname=deloway-settings
+pkgver=2026.12.05
+pkgrel=1
+pkgdesc="DeloOS system defaults (login screen, zram, DDC/CI, hotspot, firewall profile, repository)"
+arch=('any')
+url="https://github.com/DeloNest/DeloOS"
+license=('LicenseRef-DeloWay')
+depends=(deloway-shell sddm zram-generator ufw networkmanager)
+backup=(etc/sddm.conf.d/10-deloos.conf etc/systemd/zram-generator.conf etc/pacman.d/deloos-mirrorlist)
+source=()
+
+package() {
+  cd "$startdir/files"
+  find etc -type f | while read -r f; do
+    mode=644
+    [[ "$f" == *dispatcher.d/* ]] && mode=755
+    install -Dm"$mode" "$f" "$pkgdir/$f"
+  done
+}

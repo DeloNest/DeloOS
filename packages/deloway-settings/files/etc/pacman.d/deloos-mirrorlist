@@ -1,0 +1,2 @@
+# DeloOS package repository (DeloWay and its companions)
+Server = https://github.com/DeloNest/DeloOS/releases/download/repo-$arch

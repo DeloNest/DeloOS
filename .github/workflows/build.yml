@@ -1,0 +1,62 @@
+# Builds the DeloOS package repository (and, from the iso job, the installer ISO) on
+# GitHub's machines inside an Arch Linux container, and publishes them as release assets:
+#   release "repo-x86_64"  → the pacman repository (deloos.db + packages)
+#   release "iso-<date>"   → deloos-<date>-x86_64.iso
+# Secrets: DELOOS_SIGN_KEY_ASC (private GPG key, armored) and DELOOS_SIGN_KEY_ID.
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  repo:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Prepare Arch
+        run: |
+          sed -i 's/^#\[multilib\]/[multilib]/; /^\[multilib\]/{n;s/^#Include/Include/}' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed base-devel git sudo gnupg
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+      - uses: actions/checkout@v4
+      - name: Import signing key
+        if: ${{ secrets.DELOOS_SIGN_KEY_ASC != '' }}
+        run: echo "${{ secrets.DELOOS_SIGN_KEY_ASC }}" | sudo -u builder gpg --batch --import
+      - name: Build packages
+        env:
+          DELOOS_SIGN_KEY: ${{ secrets.DELOOS_SIGN_KEY_ID }}
+        run: |
+          chown -R builder "$GITHUB_WORKSPACE"
+          sudo -u builder --preserve-env=DELOOS_SIGN_KEY CI=1 build/build-repo.sh
+      - name: Publish repository
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: repo-x86_64
+          name: DeloOS repository (x86_64)
+          files: out/repo/x86_64/*
+          make_latest: false
+
+  iso:
+    needs: repo
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ISO
+        run: |
+          pacman -Syu --noconfirm --needed archiso git
+          iso/build-iso.sh --out out/iso
+      - name: Publish ISO
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: iso-${{ github.run_number }}
+          name: DeloOS ISO (build ${{ github.run_number }})
+          files: out/iso/*.iso

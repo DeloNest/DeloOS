@@ -1,0 +1,17 @@
+# Maintainer: DeloNest <https://github.com/DeloNest>
+pkgname=deloway-hw-nvidia
+pkgver=2026.12.05
+pkgrel=1
+pkgdesc="DeloOS graphics drivers: NVIDIA (Turing and newer, open kernel modules)"
+arch=('any')
+url="https://github.com/DeloNest/DeloOS"
+license=('LicenseRef-DeloWay')
+depends=(nvidia-open-dkms nvidia-utils lib32-nvidia-utils egl-wayland libva-nvidia-driver)
+install=deloway-hw-nvidia.install
+source=('nvidia-deloos.conf')
+sha256sums=('SKIP')
+
+package() {
+  # Wayland needs kernel modesetting and the framebuffer device on NVIDIA.
+  install -Dm644 "$srcdir/nvidia-deloos.conf" "$pkgdir/etc/modprobe.d/nvidia-deloos.conf"
+}

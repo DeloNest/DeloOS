@@ -1,0 +1,9 @@
+# Maintainer: DeloNest <https://github.com/DeloNest>
+pkgname=deloway-hw-amd
+pkgver=2026.12.05
+pkgrel=1
+pkgdesc="DeloOS graphics drivers: AMD Radeon"
+arch=('any')
+url="https://github.com/DeloNest/DeloOS"
+license=('LicenseRef-DeloWay')
+depends=(mesa vulkan-radeon lib32-vulkan-radeon)

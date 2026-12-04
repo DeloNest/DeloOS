@@ -1,0 +1,5 @@
+post_install() {
+  echo ">> NVIDIA: the initramfs is rebuilt so the driver loads early."
+  mkinitcpio -P >/dev/null 2>&1 || true
+}
+post_upgrade() { :; }

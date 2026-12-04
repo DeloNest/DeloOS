@@ -1,0 +1,65 @@
+# Maintainer: DeloNest <https://github.com/DeloNest>
+#
+# DeloWay itself: the shell, its helpers, assets and the session, installed read-only in
+# /usr/share/deloway (the shell finds it there; per-user state lives in ~/.config/deloway).
+# Local builds from a checkout:  DELOWAY_SOURCE="git+file:///path/to/DeloWay#branch=master" makepkg
+
+pkgname=deloway-shell
+pkgver=2026.12.05
+pkgrel=1
+pkgdesc="DeloWay — a monochrome Wayland desktop shell for Hyprland, built with Quickshell"
+arch=('any')
+url="https://github.com/DeloNest/DeloWay"
+license=('LicenseRef-DeloWay')   # TODO: choose a licence (the repository has none yet)
+depends=(
+  # compositor & shell
+  hyprland quickshell qt6-5compat kirigami hyprpolkitagent hyprsunset hyprpicker
+  # helpers the shell runs
+  python python-dbus python-gobject python-psutil python-websockets jq socat util-linux
+  # audio, network, bluetooth, power, display
+  pipewire pipewire-pulse wireplumber libpulse networkmanager bluez-utils
+  power-profiles-daemon brightnessctl ddcutil
+  # screenshots, recording, clipboard, notifications
+  grim slurp wf-recorder ffmpeg wl-clipboard cliphist libnotify imagemagick
+  # desktop integration
+  xdg-user-dirs xdg-utils glib2 gtk3 fontconfig zenity kitty
+)
+optdepends=(
+  'sddm: the DeloWay login screen and lock'
+  'nautilus: file manager (any file manager works)'
+  'nvidia-utils: GPU usage, temperature and power on NVIDIA'
+  'localsend-bin: Share (send files to phones and computers)'
+  'ttf-cairo: the default interface font'
+  'deloway-icon-theme: the default app icons'
+)
+makedepends=(git)
+backup=('etc/pam.d/deloway')
+source=("deloway::${DELOWAY_SOURCE:-git+https://github.com/DeloNest/DeloWay.git#tag=v${pkgver}}")
+sha256sums=('SKIP')
+
+package() {
+  cd deloway
+  local dest="$pkgdir/usr/share/deloway"
+  install -d "$dest"
+  # Runtime only: no tests, docs, packaging recipes or VCS data.
+  cp -r --no-preserve=ownership shell scripts assets config bin system "$dest/"
+  [ -d Wallpapers ] && cp -r --no-preserve=ownership Wallpapers "$dest/"
+  find "$dest" -name '__pycache__' -prune -exec rm -rf {} +
+  chmod -R u=rwX,go=rX "$dest"
+  chmod 755 "$dest"/bin/* "$dest"/scripts/*.sh "$dest"/scripts/*.py
+
+  install -d "$pkgdir/usr/bin"
+  ln -s /usr/share/deloway/bin/deloway-session "$pkgdir/usr/bin/deloway-session"
+  ln -s /usr/share/deloway/bin/delo-app "$pkgdir/usr/bin/delo-app"
+  install -Dm644 system/deloway.desktop "$pkgdir/usr/share/wayland-sessions/deloway.desktop"
+
+  # The lock screen checks passwords through PAM service "deloway".
+  install -Dm644 system/pam.d/deloway "$pkgdir/etc/pam.d/deloway"
+
+  # Login screen theme (SDDM); scripts/install-sddm-theme.sh restyles it per user later.
+  local sddm="$pkgdir/usr/share/sddm/themes/deloway"
+  install -Dm644 -t "$sddm" system/sddm/deloway/Main.qml system/sddm/deloway/metadata.desktop
+  install -Dm644 assets/wallpapers/01-noir-gradient.png "$sddm/background.png"
+  sed 's/^background=.*/background=background.png/' system/sddm/deloway/theme.conf > "$sddm/theme.conf"
+  chmod 644 "$sddm/theme.conf"
+}

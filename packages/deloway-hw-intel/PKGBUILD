@@ -1,0 +1,9 @@
+# Maintainer: DeloNest <https://github.com/DeloNest>
+pkgname=deloway-hw-intel
+pkgver=2026.12.05
+pkgrel=1
+pkgdesc="DeloOS graphics drivers: Intel graphics"
+arch=('any')
+url="https://github.com/DeloNest/DeloOS"
+license=('LicenseRef-DeloWay')
+depends=(mesa vulkan-intel lib32-vulkan-intel intel-media-driver)

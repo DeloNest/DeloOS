@@ -1,0 +1,27 @@
+# Maintainer: DeloNest <https://github.com/DeloNest>
+#
+# The whole DeloOS desktop in one name: `pacman -S deloway-meta` on a fresh Arch base.
+# The graphics driver comes from deloway-hw-{nvidia,amd,intel} (picked by the installer).
+
+pkgname=deloway-meta
+pkgver=2026.12.05
+pkgrel=1
+pkgdesc="DeloOS: the complete DeloWay desktop"
+arch=('any')
+url="https://github.com/DeloNest/DeloOS"
+license=('LicenseRef-DeloWay')
+depends=(
+  deloway-shell deloway-settings
+  # look
+  ttf-cairo noto-fonts noto-fonts-emoji ttf-jetbrains-mono-nerd deloway-icon-theme
+  # desktop plumbing
+  xdg-desktop-portal-hyprland xdg-desktop-portal-gtk gnome-keyring polkit gvfs gvfs-mtp udisks2
+  # apps
+  nautilus kitty loupe gnome-text-editor papers mission-center file-roller localsend-bin
+  # updates you can undo: snapshots before every pacman transaction, bootable from GRUB
+  snapper snap-pac grub-btrfs inotify-tools
+  # firmware & hardware
+  linux-firmware sof-firmware bluez
+)
+optdepends=('pamac-aur: the App Store'
+            'flatpak: Flathub apps in the App Store')
