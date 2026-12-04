@@ -361,7 +361,7 @@ def build(a: dict) -> dict:
                           "sys_lang": "ar_SA.UTF-8" if lang == "ar" else "en_US.UTF-8"},
         "mirror_config": {"optional_repositories": ["multilib"],
                           "custom_repositories": [{"name": "deloos", "url": REPO_URL,
-                                                   "sign_check": "Optional", "sign_option": "TrustAll"}]},
+                                                   "sign_check": "Required", "sign_option": "TrustedOnly"}]},
         "network_config": {"type": "nm"},
         "ntp": True,
         "packages": packages,

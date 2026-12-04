@@ -11,7 +11,7 @@ arch=('any')
 url="https://github.com/DeloNest/DeloOS"
 license=('GPL-3.0-only')
 depends=(
-  deloway-shell deloway-settings
+  deloway-shell deloway-settings deloos-keyring
   # look
   ttf-cairo noto-fonts noto-fonts-emoji ttf-jetbrains-mono-nerd deloway-icon-theme
   # desktop plumbing

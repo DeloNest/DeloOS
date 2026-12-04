@@ -25,21 +25,25 @@ ARCHDIR="$OUT/x86_64"
 WORK="$ROOT/out/work"
 mkdir -p "$ARCHDIR" "$WORK"
 
-MAKEPKG_FLAGS=(--syncdeps --noconfirm --needed --clean --cleanbuild --force)
-[ -n "${CI:-}" ] || MAKEPKG_FLAGS+=(--nodeps)      # locally: never touch the system
+# DeloOS's own packages need nothing to build (their dependencies matter at install time
+# only); AUR packages get their build dependencies installed in CI, never locally.
+OWN_FLAGS=(--nodeps --noconfirm --clean --cleanbuild --force)
+AUR_FLAGS=(--syncdeps --noconfirm --needed --clean --cleanbuild --force)
+[ -n "${CI:-}" ] || AUR_FLAGS=(--nodeps --noconfirm --clean --cleanbuild --force)
 SIGN=()
 [ -n "${DELOOS_SIGN_KEY:-}" ] && SIGN=(--sign --key "$DELOOS_SIGN_KEY")
 
-build_dir() {     # $1 = directory holding a PKGBUILD
-  ( cd "$1" && PKGDEST="$ARCHDIR" BUILDDIR="$WORK/build" SRCDEST="$WORK/src" \
-      makepkg "${MAKEPKG_FLAGS[@]}" "${SIGN[@]}" )
+build_dir() {     # $1 = directory holding a PKGBUILD, $2.. = makepkg flags
+  local dir="$1"; shift
+  ( cd "$dir" && PKGDEST="$ARCHDIR" BUILDDIR="$WORK/build" SRCDEST="$WORK/src" \
+      makepkg "$@" "${SIGN[@]}" )
 }
 
 for d in "$ROOT"/packages/*/; do
   n="$(basename "$d")"
   [ -z "$ONLY" ] || [ "$ONLY" = "$n" ] || continue
   echo "==> $n"
-  build_dir "$d"
+  build_dir "$d" "${OWN_FLAGS[@]}"
 done
 
 while read -r n; do
@@ -48,7 +52,7 @@ while read -r n; do
   echo "==> $n (AUR)"
   rm -rf "$WORK/aur/$n"
   git clone --depth 1 "https://aur.archlinux.org/$n.git" "$WORK/aur/$n"
-  build_dir "$WORK/aur/$n"
+  build_dir "$WORK/aur/$n" "${AUR_FLAGS[@]}"
   # Later AUR packages may need this one (pamac-aur needs libpamac-aur).
   [ -z "${CI:-}" ] || sudo pacman -U --noconfirm "$ARCHDIR/$n"-[0-9]*.pkg.tar.zst
 done < "$ROOT/build/aur-packages.txt"

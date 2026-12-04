@@ -1,0 +1,19 @@
+# Maintainer: DeloNest <https://github.com/DeloNest>
+#
+# The key every DeloOS package and the [deloos] database are signed with.
+# Fingerprint: see deloos-trusted. pacman-key --populate deloos trusts it.
+
+pkgname=deloos-keyring
+pkgver=2026.12.05
+pkgrel=1
+pkgdesc="DeloOS package signing key"
+arch=('any')
+url="https://github.com/DeloNest/DeloOS"
+license=('GPL-3.0-only')
+install=deloos-keyring.install
+source=('deloos.gpg' 'deloos-trusted' 'deloos-revoked')
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 -t "$pkgdir/usr/share/pacman/keyrings" deloos.gpg deloos-trusted deloos-revoked
+}

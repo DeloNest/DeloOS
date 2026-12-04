@@ -127,6 +127,7 @@ xl2tpd
 zsh
 
 # ── DeloOS live session ─────────────────────────────────────────────
+deloos-keyring
 deloway-meta
 deloway-hw-amd
 deloway-hw-intel

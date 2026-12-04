@@ -23,6 +23,13 @@ if [ -z "$REPO" ]; then
   else REPO="https://github.com/DeloNest/DeloOS/releases/download/repo-x86_64"; fi
 fi
 
+# The [deloos] packages are verified while the ISO is built: trust DeloOS's key here.
+KEYRING="$ROOT/packages/deloos-keyring"
+if [ -f "$KEYRING/deloos.gpg" ]; then
+  pacman-key --add "$KEYRING/deloos.gpg" >/dev/null
+  pacman-key --lsign-key "$(cut -d: -f1 "$KEYRING/deloos-trusted")" >/dev/null
+fi
+
 WORK="$(mktemp -d /var/tmp/deloos-iso.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 cp -a "$ROOT/iso/profile" "$WORK/profile"
