@@ -25,6 +25,11 @@ jobs:
           useradd -m builder
           echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
       - uses: actions/checkout@v4
+      - name: Trust the DeloOS key (packages built here are installed here too)
+        run: |
+          pacman-key --init
+          pacman-key --add packages/deloos-keyring/deloos.gpg
+          pacman-key --lsign-key "$(cut -d: -f1 packages/deloos-keyring/deloos-trusted)"
       - name: Import signing key
         env:
           KEY_ASC: ${{ secrets.DELOOS_SIGN_KEY_ASC }}
