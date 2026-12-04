@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Build the DeloOS installer ISO (needs root and archiso: `sudo pacman -S archiso`).
+#
+#   sudo iso/build-iso.sh [--out DIR] [--repo URL]
+#
+# The [deloos] repository comes from out/repo/x86_64 when it was built here
+# (build/build-repo.sh), else from the published one on GitHub.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUT="$ROOT/out/iso"
+REPO=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --out) OUT="$2"; shift 2 ;;
+    --repo) REPO="$2"; shift 2 ;;
+    *) echo "unknown option $1" >&2; exit 2 ;;
+  esac
+done
+[ "$(id -u)" -eq 0 ] || { echo "Run as root (mkarchiso needs it): sudo $0" >&2; exit 1; }
+command -v mkarchiso >/dev/null || { echo "Install archiso first: pacman -S archiso" >&2; exit 1; }
+if [ -z "$REPO" ]; then
+  if [ -f "$ROOT/out/repo/x86_64/deloos.db" ]; then REPO="file://$ROOT/out/repo/x86_64"
+  else REPO="https://github.com/DeloNest/DeloOS/releases/download/repo-x86_64"; fi
+fi
+
+WORK="$(mktemp -d /var/tmp/deloos-iso.XXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
+cp -a "$ROOT/iso/profile" "$WORK/profile"
+sed -i "s|@DELOOS_REPO@|$REPO|" "$WORK/profile/pacman.conf"
+mkdir -p "$OUT"
+echo "==> Building DeloOS ISO with repository $REPO"
+mkarchiso -v -r -w "$WORK/work" -o "$OUT" "$WORK/profile"
+ls -lh "$OUT"/*.iso

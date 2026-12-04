@@ -1,0 +1,2 @@
+# DeloOS live session only: no password for the live user.
+deloos ALL=(ALL:ALL) NOPASSWD: ALL
