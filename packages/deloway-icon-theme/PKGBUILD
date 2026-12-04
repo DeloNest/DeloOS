@@ -13,7 +13,7 @@ arch=('any')
 url="https://github.com/yeyushengfan258/Reversal-icon-theme"
 license=('GPL-3.0-only')
 depends=('hicolor-icon-theme' 'breeze-icons')   # index.theme: Inherits=hicolor,breeze
-makedepends=('git')
+makedepends=('git' 'gtk3')   # install.sh runs gtk-update-icon-cache
 options=('!strip')
 source=("Reversal-icon-theme::git+${url}.git#commit=${_commit}")
 sha256sums=('SKIP')

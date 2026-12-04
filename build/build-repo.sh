@@ -43,6 +43,10 @@ for d in "$ROOT"/packages/*/; do
   n="$(basename "$d")"
   [ -z "$ONLY" ] || [ "$ONLY" = "$n" ] || continue
   echo "==> $n"
+  if [ -n "${CI:-}" ]; then       # their build tools only (makedepends), never runtime deps
+    mk=$(cd "$d" && makepkg --printsrcinfo | awk '$1 == "makedepends" {print $3}')
+    [ -z "$mk" ] || sudo pacman -S --needed --noconfirm $mk
+  fi
   build_dir "$d" "${OWN_FLAGS[@]}"
 done
 
