@@ -26,8 +26,10 @@ jobs:
           echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
       - uses: actions/checkout@v4
       - name: Import signing key
-        if: ${{ secrets.DELOOS_SIGN_KEY_ASC != '' }}
-        run: echo "${{ secrets.DELOOS_SIGN_KEY_ASC }}" | sudo -u builder gpg --batch --import
+        env:
+          KEY_ASC: ${{ secrets.DELOOS_SIGN_KEY_ASC }}
+        if: env.KEY_ASC != ''
+        run: echo "$KEY_ASC" | sudo -u builder gpg --batch --import
       - name: Build packages
         env:
           DELOOS_SIGN_KEY: ${{ secrets.DELOOS_SIGN_KEY_ID }}
