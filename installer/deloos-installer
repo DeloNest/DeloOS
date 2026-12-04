@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# DeloOS installer: the UI runs as the live user; the install step uses sudo (live only).
+exec quickshell -p /usr/share/deloos-installer/ui "$@"

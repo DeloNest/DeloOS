@@ -1,0 +1,22 @@
+# Maintainer: DeloNest <https://github.com/DeloNest>
+#
+# The DeloOS installer (live ISO only): a DeloWay-style UI (Quickshell/QML) over a Python
+# backend that drives archinstall.
+
+pkgname=deloos-installer
+pkgver=2026.12.05
+pkgrel=1
+pkgdesc="DeloOS installer: disks, partitions, encryption, user — installed by archinstall"
+arch=('any')
+url="https://github.com/DeloNest/DeloOS"
+license=('LicenseRef-DeloWay')
+depends=(quickshell qt6-5compat archinstall python jq pciutils util-linux networkmanager sudo)
+source=()
+
+package() {
+  local src="$startdir/../../installer"
+  install -Dm644 "$src/ui/shell.qml" "$pkgdir/usr/share/deloos-installer/ui/shell.qml"
+  install -Dm755 "$src/backend/deloos_install.py" "$pkgdir/usr/share/deloos-installer/backend/deloos_install.py"
+  install -Dm755 "$src/deloos-installer" "$pkgdir/usr/bin/deloos-installer"
+  install -Dm644 "$src/deloos-installer.desktop" "$pkgdir/usr/share/applications/deloos-installer.desktop"
+}

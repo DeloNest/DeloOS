@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install DeloOS
+Name[ar]=تثبيت DeloOS
+Comment=Install DeloOS on this computer
+Comment[ar]=ثبّت DeloOS على هذا الجهاز
+Exec=deloos-installer
+Icon=system-software-install
+Terminal=false
+Categories=System;
