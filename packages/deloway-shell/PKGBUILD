@@ -10,7 +10,7 @@ pkgrel=1
 pkgdesc="DeloWay — a monochrome Wayland desktop shell for Hyprland, built with Quickshell"
 arch=('any')
 url="https://github.com/DeloNest/DeloWay"
-license=('LicenseRef-DeloWay')   # TODO: choose a licence (the repository has none yet)
+license=('GPL-3.0-only')
 depends=(
   # compositor & shell
   hyprland quickshell qt6-5compat kirigami hyprpolkitagent hyprsunset hyprpicker
@@ -44,6 +44,7 @@ package() {
   install -d "$dest"
   # Runtime only: no tests, docs, packaging recipes or VCS data.
   cp -r --no-preserve=ownership shell scripts assets config bin system "$dest/"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   [ -d Wallpapers ] && cp -r --no-preserve=ownership Wallpapers "$dest/"
   find "$dest" -name '__pycache__' -prune -exec rm -rf {} +
   chmod -R u=rwX,go=rX "$dest"

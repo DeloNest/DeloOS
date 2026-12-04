@@ -9,7 +9,7 @@ pkgrel=1
 pkgdesc="DeloOS installer: disks, partitions, encryption, user — installed by archinstall"
 arch=('any')
 url="https://github.com/DeloNest/DeloOS"
-license=('LicenseRef-DeloWay')
+license=('GPL-3.0-only')
 depends=(quickshell qt6-5compat archinstall python jq pciutils util-linux networkmanager sudo)
 source=()
 
