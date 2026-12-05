@@ -63,7 +63,9 @@ while read -r n; do
       || gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys "$k" \
       || gpg --keyserver hkps://keys.openpgp.org --recv-keys "$k" || true
   done
-  build_dir "$WORK/aur/$n" "${AUR_FLAGS[@]}"
+  # One retry: GitHub's raw file host sometimes serves a bad download (checksum fails).
+  build_dir "$WORK/aur/$n" "${AUR_FLAGS[@]}" \
+    || { echo "==> $n failed, retrying in 30 s"; sleep 30; rm -rf "$WORK/aur/$n/src"; build_dir "$WORK/aur/$n" "${AUR_FLAGS[@]}"; }
   # Later AUR packages may need this one (pamac-aur needs libpamac-aur).
   [ -z "${CI:-}" ] || sudo pacman -U --noconfirm "$ARCHDIR/$n"-[0-9]*.pkg.tar.zst
 done < "$ROOT/build/aur-packages.txt"
