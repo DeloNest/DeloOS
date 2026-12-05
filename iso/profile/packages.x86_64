@@ -150,8 +150,12 @@ vulkan-intel
 vulkan-nouveau
 intel-media-driver
 # Default apps in the live session too (deloway-meta has them on installed systems)
-firefox
+helium-browser-bin
 loupe
 gnome-text-editor
 papers
 file-roller
+# The fonts Settings → Appearance offers (Noto Kufi comes with noto-fonts once installed)
+inter-font
+ttf-readex-pro
+ttf-rubik-vf

@@ -349,7 +349,7 @@ def build(a: dict) -> dict:
         "sed -i 's/^ENABLED=no/ENABLED=yes/' /etc/ufw/ufw.conf",
         # DeloWay for the new user: language and keyboards chosen here; the first-run wizard does the rest.
         f"install -d -o {name} -g {name} /home/{name}/.config/deloway",
-        "jq --arg lang %s --argjson kb %s '.system.uiLanguage = $lang | .system.keyboardLayouts = $kb | .defaultApps.browser = \"firefox\" | .defaultApps.fileManager = \"nautilus\"' "
+        "jq --arg lang %s --argjson kb %s '.system.uiLanguage = $lang | .system.keyboardLayouts = $kb | .defaultApps.browser = \"helium\" | .defaultApps.fileManager = \"nautilus\"' "
         "/usr/share/deloway/config/deloway.json > /home/%s/.config/deloway/deloway.json"
         % (shlex.quote(lang), shlex.quote(json.dumps(keyboard)), name),
         f"chown {name}:{name} /home/{name}/.config/deloway/deloway.json",

@@ -13,11 +13,11 @@ license=('GPL-3.0-only')
 depends=(
   deloway-shell deloway-settings deloos-keyring
   # look
-  ttf-cairo noto-fonts noto-fonts-emoji ttf-jetbrains-mono-nerd deloway-icon-theme
+  ttf-cairo ttf-readex-pro ttf-rubik-vf inter-font noto-fonts noto-fonts-emoji ttf-jetbrains-mono-nerd deloway-icon-theme
   # desktop plumbing
   xdg-desktop-portal-hyprland xdg-desktop-portal-gtk gnome-keyring polkit gvfs gvfs-mtp udisks2
   # apps
-  firefox nautilus kitty loupe gnome-text-editor papers mission-center file-roller localsend-bin
+  helium-browser-bin nautilus kitty loupe gnome-text-editor papers mission-center file-roller localsend-bin
   # updates you can undo: snapshots before every pacman transaction, bootable from GRUB
   snapper snap-pac grub-btrfs inotify-tools
   # firmware & hardware

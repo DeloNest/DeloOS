@@ -15,7 +15,7 @@ install -d -o "$U" -g "$U" "$H/.config/deloway" "$H/.config/autostart" "$H/Deskt
 # DeloWay without its first-run wizard: the installer asks language and keyboard itself.
 if [ ! -f "$H/.config/deloway/deloway.json" ]; then
     # No idle sleep/lock in the live session: a locked passwordless user only confuses.
-    jq '.setupCompleted = true | .system.uiLanguage = "ar" | .power.sleepTimeout = 0 | .defaultApps.browser = "firefox" | .defaultApps.fileManager = "nautilus"' /usr/share/deloway/config/deloway.json \
+    jq '.setupCompleted = true | .system.uiLanguage = "ar" | .power.sleepTimeout = 0 | .defaultApps.browser = "helium" | .defaultApps.fileManager = "nautilus"' /usr/share/deloway/config/deloway.json \
         > "$H/.config/deloway/deloway.json"
     touch "$H/.config/deloway/setup_done"
 fi
