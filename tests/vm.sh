@@ -22,7 +22,10 @@ fi
 [ -f "$VM/vars.fd" ] || cp "$OVMF_VARS" "$VM/vars.fd"
 
 # A window with 3D when this QEMU has it, else headless (screenshots through QMP).
-if qemu-system-x86_64 -display help 2>/dev/null | grep -qx gtk \
+# DELOOS_VM_GL=0: a plain virtio-vga window (QMP screenshots stay current; with GL they freeze).
+if [ "${DELOOS_VM_GL:-1}" = 0 ] && qemu-system-x86_64 -display help 2>/dev/null | grep -qx gtk; then
+  display=(-device virtio-vga -display gtk)
+elif qemu-system-x86_64 -display help 2>/dev/null | grep -qx gtk \
    && qemu-system-x86_64 -device help 2>/dev/null | grep -q '"virtio-vga-gl"'; then
   display=(-device virtio-vga-gl -display gtk,gl=on)
 else
@@ -39,6 +42,9 @@ uefi=(-drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" -drive "if=pflas
 
 case "${1:-}" in
   live)      exec qemu-system-x86_64 "${common[@]}" "${uefi[@]}" -cdrom "$ISO" -boot d ;;
+  # The ISO as a USB stick (what a real machine sees), UEFI, booting from it first.
+  usb)       exec qemu-system-x86_64 "${common[@]}" "${uefi[@]}" -device qemu-xhci -device usb-tablet \
+               -drive "if=none,id=stick,format=raw,readonly=on,file=$ISO" -device usb-storage,drive=stick,bootindex=0 ;;
   live-bios) exec qemu-system-x86_64 "${common[@]}" -cdrom "$ISO" -boot d ;;
   disk)      exec qemu-system-x86_64 "${common[@]}" "${uefi[@]}" ;;
   shot)      printf '{"execute":"qmp_capabilities"}{"execute":"screendump","arguments":{"filename":"%s.ppm"}}' "$VM/shot" \
