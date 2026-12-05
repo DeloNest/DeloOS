@@ -35,6 +35,20 @@ ShellRoot {
     readonly property color danger: "#ef4444"
     readonly property color warn: "#f59e0b"
     readonly property string font: "Cairo"
+    // Motion: short and quiet. One curve everywhere.
+    readonly property int fast: 140
+    readonly property int base: 240
+    readonly property int slow: 380
+    readonly property var subtitles: [
+        [t("لغة المثبّت والنظام", "The installer's and the system's language")],
+        [t("لوحات المفاتيح التي تكتب بها، ومنطقتك الزمنية", "The layouts you type with, and your time zone")],
+        [t("يحتاج التثبيت اتصالًا لتنزيل أحدث الحزم", "Installing downloads the latest packages")],
+        [t("أين يُثبَّت DeloOS، وكيف", "Where DeloOS goes, and how")],
+        [t("حسابك على هذا الجهاز", "Your account on this computer")],
+        [t("راجع قبل أن يبدأ أي تغيير", "Review before anything changes")],
+        [t("يمكنك الاسترخاء، سننبهك عند الانتهاء", "Sit back; this takes a few minutes")],
+        [""]
+    ]
 
     // ── State ───────────────────────────────────────────────────────────
     readonly property string backend: Quickshell.shellDir + "/../backend/deloos_install.py"
@@ -204,8 +218,8 @@ ShellRoot {
         id: win
         visible: true
         title: "DeloOS Installer"
-        implicitWidth: 980
-        implicitHeight: 660
+        implicitWidth: 1080
+        implicitHeight: 720
         color: app.bg
 
         // Welcome: what DeloOS is, that nothing is installed yet, and the two ways on.
@@ -279,28 +293,49 @@ ShellRoot {
                         spacing: 6
                         Label2 { text: "DeloOS"; size: 22; weight: Font.Bold }
                         Label2 { text: app.t("تثبيت النظام", "System installer"); color: app.ink3; Layout.bottomMargin: 18 }
+                        // Timeline: dots joined by a line; done = filled, current = ring.
                         Repeater {
                             model: app.steps
-                            delegate: RowLayout {
+                            delegate: Item {
                                 required property var modelData
                                 required property int index
-                                spacing: 10
+                                Layout.fillWidth: true
+                                implicitHeight: 40
+                                readonly property bool done: index < app.step
+                                readonly property bool current: index === app.step
+                                Rectangle {                     // connector to the next step
+                                    visible: index < app.steps.length - 1
+                                    x: 10; y: 26; width: 2; height: 28
+                                    color: parent.done ? app.ink : app.border
+                                    Behavior on color { ColorAnimation { duration: app.base } }
+                                }
                                 Rectangle {
-                                    implicitWidth: 22; implicitHeight: 22; radius: 11
-                                    color: index < app.step ? app.ink : "transparent"
-                                    border.color: index <= app.step ? app.ink : app.ink3
-                                    border.width: 1.5
+                                    x: 2; y: 8; width: 18; height: 18; radius: 9
+                                    color: parent.done ? app.ink : app.bg
+                                    border.color: parent.done || parent.current ? app.ink : app.ink3
+                                    border.width: parent.current ? 2 : 1.5
+                                    scale: parent.current ? 1.12 : 1
+                                    Behavior on color { ColorAnimation { duration: app.base } }
+                                    Behavior on scale { NumberAnimation { duration: app.base; easing.type: Easing.OutBack } }
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: 6; height: 6; radius: 3
+                                        color: app.ink
+                                        visible: parent.parent.current
+                                    }
                                     Label2 {
                                         anchors.centerIn: parent
-                                        text: index < app.step ? "✓" : String(index + 1)
-                                        size: 11
-                                        color: index < app.step ? app.onInk : (index === app.step ? app.ink : app.ink3)
+                                        visible: parent.parent.done
+                                        text: "✓"; size: 10; weight: Font.Bold; color: app.onInk
                                     }
                                 }
                                 Label2 {
+                                    x: 32; y: 6
                                     text: modelData
-                                    color: index === app.step ? app.ink : app.ink3
-                                    weight: index === app.step ? Font.DemiBold : Font.Normal
+                                    size: 13
+                                    color: parent.current ? app.ink : (parent.done ? app.ink2 : app.ink3)
+                                    weight: parent.current ? Font.DemiBold : Font.Normal
+                                    Behavior on color { ColorAnimation { duration: app.base } }
                                 }
                             }
                         }
@@ -329,12 +364,33 @@ ShellRoot {
                     Layout.margins: 36
                     spacing: 18
 
-                    Label2 { text: app.steps[app.step]; size: 26; weight: Font.Bold }
+                    ColumnLayout {
+                        id: header
+                        Layout.fillWidth: true
+                        spacing: 4
+                        Label2 {
+                            visible: app.step < 7
+                            text: app.t("الخطوة ", "Step ") + (app.step + 1) + app.t(" من ", " of ") + 7
+                            size: 12; color: app.ink3
+                        }
+                        Label2 { text: app.steps[app.step]; size: 30; weight: Font.Bold }
+                        Label2 { text: app.subtitles[app.step][0]; size: 14; color: app.ink2; visible: text.length > 0 }
+                    }
 
                     StackLayout {
+                        id: pages
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        Layout.topMargin: 8
                         currentIndex: app.step
+                        // Each step slides in from the reading direction and fades up.
+                        onCurrentIndexChanged: pageIn.restart()
+                        transform: Translate { id: pageShift }
+                        ParallelAnimation {
+                            id: pageIn
+                            NumberAnimation { target: pages; property: "opacity"; from: 0; to: 1; duration: app.slow; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: pageShift; property: "x"; from: app.rtl ? -28 : 28; to: 0; duration: app.slow; easing.type: Easing.OutCubic }
+                        }
 
                         PageLanguage {}
                         PageKeyboard {}
@@ -694,7 +750,7 @@ ShellRoot {
             text: app.t("اللغة: ", "Language: ") + (app.lang === "ar" ? "العربية" : "English")
                   + "  ·  " + app.t("الوقت: ", "Time: ") + app.timezone
                   + "  ·  " + app.t("المستخدم: ", "User: ") + app.userName
-                  + "  ·  " + app.t("كرت الشاشة: ", "Graphics: ") + app.opts.gpu
+                  + "  ·  " + app.t("كرت الشاشة: ", "Graphics: ") + app.gpuText(app.opts.gpu)
             color: app.ink2
         }
         Label2 {
@@ -706,6 +762,13 @@ ShellRoot {
             color: app.warn
         }
         Item { Layout.fillHeight: true }
+    }
+    // The detected graphics card and the driver DeloOS installs for it.
+    function gpuText(g) {
+        const m = { nvidia: t("NVIDIA (تعريف NVIDIA الرسمي)", "NVIDIA (official NVIDIA driver)"),
+                    amd: t("AMD (تعريف Mesa مفتوح المصدر)", "AMD (open Mesa driver)"),
+                    intel: t("Intel (تعريف Mesa مفتوح المصدر)", "Intel (open Mesa driver)") };
+        return m[g] || t("عام (يعمل على أي جهاز)", "Generic (works everywhere)");
     }
     function summaryText(s) {
         switch (s[0]) {
@@ -736,20 +799,80 @@ ShellRoot {
             color: app.ink2
             size: 14
         }
+        Label2 {
+            text: Math.round(app.progress * 100) + "%"
+            size: 44; weight: Font.Light
+            color: app.installState === "failed" ? app.ink3 : app.ink
+        }
+        // The bar, with a soft light sweeping along the filled part while it works.
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 8
-            radius: 4
+            implicitHeight: 6
+            radius: 3
             color: app.surface2
+            clip: true
             Rectangle {
+                id: fill
                 width: parent.width * app.progress
                 height: parent.height
-                radius: 4
-                color: app.ink
-                Behavior on width { NumberAnimation { duration: 400 } }
+                radius: 3
+                color: app.installState === "failed" ? app.danger : app.ink
+                Behavior on width { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+                Rectangle {
+                    visible: app.installState === "running"
+                    width: 120; height: parent.height
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: "transparent" }
+                        GradientStop { position: 0.5; color: Qt.alpha(app.bg, 0.35) }
+                        GradientStop { position: 1; color: "transparent" }
+                    }
+                    NumberAnimation on x { from: -120; to: fill.width; duration: 1600; loops: Animation.Infinite; running: app.installState === "running" }
+                }
             }
         }
-        Label2 { text: Math.round(app.progress * 100) + "%"; color: app.ink2 }
+        // The stages, ticked off as they pass.
+        Column {
+            id: stageList
+            visible: app.installState !== "failed"
+            spacing: 8
+            Layout.topMargin: 6
+            Layout.fillWidth: true
+            Repeater {
+                model: ["disk", "packages", "boot", "users", "finish"]
+                delegate: Row {
+                    required property var modelData
+                    required property int index
+                    readonly property var order: ["start", "disk", "packages", "boot", "users", "finish", "done"]
+                    readonly property int at: order.indexOf(app.progressStage)
+                    readonly property int me: order.indexOf(modelData)
+                    spacing: 10
+                    LayoutMirroring.enabled: false          // the direction is set here, not inherited
+                    x: app.rtl ? stageList.width - width : 0
+                    layoutDirection: app.rtl ? Qt.RightToLeft : Qt.LeftToRight
+                    Rectangle {
+                        width: 16; height: 16; radius: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: parent.at > parent.me ? app.ink : "transparent"
+                        border.color: parent.at >= parent.me ? app.ink : app.ink3
+                        border.width: 1.5
+                        Behavior on color { ColorAnimation { duration: app.base } }
+                        Label2 { anchors.centerIn: parent; visible: parent.parent.at > parent.parent.me; text: "✓"; size: 9; weight: Font.Bold; color: app.onInk }
+                        SequentialAnimation on opacity {
+                            running: parent.at === parent.me
+                            loops: Animation.Infinite
+                            NumberAnimation { to: 0.35; duration: 700 }
+                            NumberAnimation { to: 1; duration: 700 }
+                        }
+                    }
+                    Label2 {
+                        text: app.stageText(modelData)
+                        size: 14
+                        color: parent.at >= parent.me ? app.ink : app.ink3
+                    }
+                }
+            }
+        }
 
         // Why it failed: archinstall's last lines and where the full log is.
         Rectangle {
@@ -805,12 +928,40 @@ ShellRoot {
         Item { Layout.fillHeight: true }
     }
 
-    component PageDone: ColumnLayout {
-        spacing: 14
-        Label2 { text: app.t("اكتمل التثبيت ✓", "Installation complete ✓"); size: 20; weight: Font.Bold; Layout.fillWidth: true }
-        Label2 { text: app.t("أزِل قرص التثبيت ثم أعد التشغيل للدخول إلى DeloOS.", "Remove the installation medium, then restart into DeloOS."); color: app.ink2; Layout.fillWidth: true }
-        Btn { primary: true; text: app.t("أعد التشغيل الآن", "Restart now"); onClicked: Quickshell.execDetached(["systemctl", "reboot"]) }
-        Item { Layout.fillHeight: true }
+    component PageDone: Item {
+        // A ring that draws in, a check that pops, then the words.
+        Column {
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: -40
+            spacing: 18
+            Rectangle {
+                id: ring
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 96; height: 96; radius: 48
+                color: app.ink
+                scale: app.step === 7 ? 1 : 0.4
+                opacity: app.step === 7 ? 1 : 0
+                Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutBack } }
+                Behavior on opacity { NumberAnimation { duration: app.base } }
+                Label2 { anchors.centerIn: parent; text: "✓"; size: 46; weight: Font.Bold; color: app.onInk }
+            }
+            Label2 {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: app.t("DeloOS جاهز", "DeloOS is ready"); size: 32; weight: Font.Bold
+            }
+            Label2 {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: app.t("أزِل قرص التثبيت ثم أعد التشغيل. ستكمل إعداد مظهرك وتطبيقاتك عند أول دخول.",
+                            "Remove the installation medium and restart. You will finish your look and apps at first login.")
+                color: app.ink2; size: 14
+            }
+            Btn {
+                anchors.horizontalCenter: parent.horizontalCenter
+                primary: true
+                text: app.t("أعد التشغيل الآن", "Restart now")
+                onClicked: Quickshell.execDetached(["systemctl", "reboot"])
+            }
+        }
     }
 
     // ── Building blocks ─────────────────────────────────────────────────
@@ -834,14 +985,18 @@ ShellRoot {
         property bool primary: false
         property bool danger: false
         signal clicked()
-        implicitWidth: bt.implicitWidth + 36
-        implicitHeight: 40
-        radius: 20
-        opacity: enabled ? 1 : 0.35
-        color: primary ? (danger ? app.ink : app.ink) : (bm.containsMouse ? app.surface2 : app.surface)
-        border.color: primary ? "transparent" : app.border
+        implicitWidth: bt.implicitWidth + 44
+        implicitHeight: 44
+        radius: 22
+        opacity: enabled ? 1 : 0.32
+        color: primary ? app.ink : (bm.containsMouse ? app.surface2 : app.surface)
+        border.color: primary ? "transparent" : (bm.containsMouse ? app.ink3 : app.border)
         border.width: 1
-        Label2 { id: bt; anchors.centerIn: parent; text: b.text; weight: Font.DemiBold; color: b.primary ? app.onInk : app.ink }
+        scale: bm.pressed ? 0.97 : (bm.containsMouse && enabled ? 1.02 : 1)
+        Behavior on scale { NumberAnimation { duration: app.fast; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: app.fast } }
+        Behavior on opacity { NumberAnimation { duration: app.base } }
+        Label2 { id: bt; anchors.centerIn: parent; text: b.text; size: 14; weight: Font.DemiBold; color: b.primary ? app.onInk : app.ink }
         MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; enabled: b.enabled; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
     }
 
@@ -851,8 +1006,9 @@ ShellRoot {
         property bool active: false
         signal clicked()
         implicitWidth: ct.implicitWidth + 26
-        implicitHeight: 32
-        radius: 16
+        implicitHeight: 34
+        radius: 17
+        Behavior on color { ColorAnimation { duration: app.fast } }
         color: active ? app.ink : (cm.containsMouse ? app.surface2 : app.surface)
         border.color: active ? "transparent" : app.border
         border.width: 1
@@ -866,9 +1022,12 @@ ShellRoot {
         property string subtitle: ""
         property bool active: false
         signal clicked()
-        implicitWidth: 220
-        implicitHeight: 84
-        radius: 16
+        implicitWidth: 230
+        implicitHeight: 92
+        radius: 18
+        scale: bcm.pressed ? 0.98 : 1
+        Behavior on color { ColorAnimation { duration: app.base } }
+        Behavior on scale { NumberAnimation { duration: app.fast } }
         color: active ? app.ink : (bcm.containsMouse ? app.surface2 : app.surface)
         border.color: active ? "transparent" : app.border
         border.width: 1
@@ -901,8 +1060,10 @@ ShellRoot {
         property var d: ({})
         property bool active: false
         signal clicked()
-        implicitHeight: 64
-        radius: 14
+        implicitHeight: 70
+        radius: 16
+        Behavior on color { ColorAnimation { duration: app.base } }
+        Behavior on border.color { ColorAnimation { duration: app.base } }
         color: active ? app.surface2 : (drm.containsMouse ? app.surface : "transparent")
         border.color: active ? app.ink : app.border
         border.width: 1
@@ -924,9 +1085,10 @@ ShellRoot {
                     delegate: Rectangle {
                         required property var modelData
                         width: Math.max(3, (dr.width - 30) * modelData.size / Math.max(1, dr.d.size))
-                        height: 8
                         radius: 3
-                        color: modelData.os === "windows" ? app.ink2 : (modelData.os === "linux" ? app.ink3 : Qt.rgba(1, 1, 1, 0.22))
+                        // Quiet segments: the disk map informs, it does not shout.
+                        height: 6
+                        color: modelData.os === "windows" ? Qt.alpha(app.ink, 0.45) : (modelData.os === "linux" ? Qt.alpha(app.ink, 0.3) : Qt.alpha(app.ink, 0.16))
                     }
                 }
             }
@@ -939,11 +1101,12 @@ ShellRoot {
         property alias text: ti.text
         property string placeholder: ""
         property int echo: TextInput.Normal
-        implicitHeight: 38
-        radius: 10
+        implicitHeight: 44
+        radius: 12
         color: app.surface
-        border.color: ti.activeFocus ? app.ink2 : app.border
-        border.width: 1
+        border.color: ti.activeFocus ? app.ink : app.border
+        border.width: ti.activeFocus ? 1.5 : 1
+        Behavior on border.color { ColorAnimation { duration: app.fast } }
         TextInput {
             id: ti
             anchors.fill: parent
@@ -954,7 +1117,7 @@ ShellRoot {
             echoMode: f.echo
             color: app.ink
             font.family: app.font
-            font.pixelSize: 13
+            font.pixelSize: 14
             clip: true
             Text {
                 anchors.fill: parent
