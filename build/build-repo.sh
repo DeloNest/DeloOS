@@ -35,7 +35,7 @@ SIGN=()
 
 build_dir() {     # $1 = directory holding a PKGBUILD, $2.. = makepkg flags
   local dir="$1"; shift
-  ( cd "$dir" && PKGDEST="$ARCHDIR" BUILDDIR="$WORK/build" SRCDEST="$WORK/src" \
+  ( mkdir -p "$WORK/src/$(basename "$dir")" && cd "$dir" && PKGDEST="$ARCHDIR" BUILDDIR="$WORK/build" SRCDEST="$WORK/src/$(basename "$dir")" \
       makepkg "$@" "${SIGN[@]}" )
 }
 
