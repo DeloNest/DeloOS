@@ -149,12 +149,10 @@ vulkan-radeon
 vulkan-intel
 vulkan-nouveau
 intel-media-driver
-# Default apps in the live session too (deloway-meta has them on installed systems)
+# The browser in the live session too (deloway-meta brings the other apps when installed;
+# the ISO must stay under GitHub's 2 GiB file limit)
 helium-browser-bin
-loupe
 gnome-text-editor
-papers
-file-roller
 # The fonts Settings → Appearance offers (Noto Kufi comes with noto-fonts once installed)
 inter-font
 ttf-readex-pro
