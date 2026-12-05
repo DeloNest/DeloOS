@@ -4,7 +4,7 @@
 # The graphics driver comes from deloway-hw-{nvidia,amd,intel} (picked by the installer).
 
 pkgname=deloway-meta
-pkgver=2026.12.05
+pkgver=2026.12.06
 pkgrel=1
 pkgdesc="DeloOS: the complete DeloWay desktop"
 arch=('any')
@@ -17,7 +17,7 @@ depends=(
   # desktop plumbing
   xdg-desktop-portal-hyprland xdg-desktop-portal-gtk gnome-keyring polkit gvfs gvfs-mtp udisks2
   # apps
-  nautilus kitty loupe gnome-text-editor papers mission-center file-roller localsend-bin
+  firefox nautilus kitty loupe gnome-text-editor papers mission-center file-roller localsend-bin
   # updates you can undo: snapshots before every pacman transaction, bootable from GRUB
   snapper snap-pac grub-btrfs inotify-tools
   # firmware & hardware

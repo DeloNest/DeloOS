@@ -142,7 +142,6 @@ polkit
 gnome-keyring
 kitty
 nautilus
-archinstall
 jq
 # graphics in the live session: open drivers for every GPU (nouveau + NVK on NVIDIA)
 mesa
@@ -150,3 +149,9 @@ vulkan-radeon
 vulkan-intel
 vulkan-nouveau
 intel-media-driver
+# Default apps in the live session too (deloway-meta has them on installed systems)
+firefox
+loupe
+gnome-text-editor
+papers
+file-roller

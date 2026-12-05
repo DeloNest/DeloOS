@@ -129,8 +129,10 @@ def align_down(v: int) -> int:
 
 
 def usable_end(size: int, table: str) -> int:
-    """Last usable byte boundary: GPT keeps 33 sectors for its backup header."""
-    return align_down(size - (33 * 512 if table in ("gpt", "") else 0))
+    """Last usable byte boundary. GPT: archinstall refuses a partition ending after
+    size - 1 MiB (Size.gpt_end), not just the 33 sectors of the backup header, so a disk
+    whose size is not a whole number of MiB failed with "overlaps backup GPT header"."""
+    return align_down(size - (MiB if table in ("gpt", "") else 0))
 
 
 def free_regions(size: int, parts: list, table: str) -> list:
@@ -347,7 +349,7 @@ def build(a: dict) -> dict:
         "sed -i 's/^ENABLED=no/ENABLED=yes/' /etc/ufw/ufw.conf",
         # DeloWay for the new user: language and keyboards chosen here; the first-run wizard does the rest.
         f"install -d -o {name} -g {name} /home/{name}/.config/deloway",
-        "jq --arg lang %s --argjson kb %s '.system.uiLanguage = $lang | .system.keyboardLayouts = $kb' "
+        "jq --arg lang %s --argjson kb %s '.system.uiLanguage = $lang | .system.keyboardLayouts = $kb | .defaultApps.browser = \"firefox\" | .defaultApps.fileManager = \"nautilus\"' "
         "/usr/share/deloway/config/deloway.json > /home/%s/.config/deloway/deloway.json"
         % (shlex.quote(lang), shlex.quote(json.dumps(keyboard)), name),
         f"chown {name}:{name} /home/{name}/.config/deloway/deloway.json",

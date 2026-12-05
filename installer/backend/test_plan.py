@@ -38,8 +38,13 @@ class Plans(unittest.TestCase):
         self.assertEqual(boot["start"]["value"], MiB)
         self.assertEqual(root["start"]["value"], MiB + GiB)
         end = root["start"]["value"] + root["size"]["value"]
-        self.assertLessEqual(end, 200 * GiB - 33 * 512)          # GPT backup header kept free
+        self.assertLessEqual(end, 200 * GiB - MiB)               # archinstall's gpt_end()
         self.assertEqual(end % MiB, 0)
+
+    def test_erase_odd_sized_disk_stays_before_gpt_end(self):
+        size = 476940 * MiB + 344064                          # real disks are rarely whole MiB
+        _, root = parts_of(plan([disk(size=size)], {"mode": "erase", "device": "/dev/vda"}))
+        self.assertLessEqual(root["start"]["value"] + root["size"]["value"], size - MiB)
 
     def test_erase_bios_has_no_esp_flag(self):
         boot, _ = parts_of(plan([disk(table="dos")], {"mode": "erase", "device": "/dev/vda"}, uefi=False))
