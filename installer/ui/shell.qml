@@ -476,6 +476,7 @@ ShellRoot {
                              : app.t("التثبيت يحتاج إنترنت لتحميل أحدث نسخة من النظام.", "Installing needs the internet to download the latest system.")
             color: app.online ? app.ink : app.ink2
             size: 15
+            Layout.fillWidth: true
         }
         Label2 {
             visible: !app.online
@@ -633,7 +634,9 @@ ShellRoot {
         app.manualParts = rows;
     }
 
-    component PageUser: GridLayout {
+    component PageUser: ColumnLayout {
+      GridLayout {
+        Layout.alignment: Qt.AlignLeft | Qt.AlignTop      // the reading edge (mirrored in Arabic)
         columns: 2
         columnSpacing: 16
         rowSpacing: 12
@@ -658,7 +661,8 @@ ShellRoot {
             visible: app.password2.length > 0 && app.password !== app.password2
             text: app.t("كلمتا المرور غير متطابقتين", "The passwords differ"); color: app.danger
         }
-        Item { Layout.columnSpan: 2; Layout.fillHeight: true }
+      }
+      Item { Layout.fillHeight: true }
     }
 
     component PageSummary: ColumnLayout {
@@ -803,8 +807,8 @@ ShellRoot {
 
     component PageDone: ColumnLayout {
         spacing: 14
-        Label2 { text: app.t("اكتمل التثبيت ✓", "Installation complete ✓"); size: 20; weight: Font.Bold }
-        Label2 { text: app.t("أزِل قرص التثبيت ثم أعد التشغيل للدخول إلى DeloOS.", "Remove the installation medium, then restart into DeloOS."); color: app.ink2 }
+        Label2 { text: app.t("اكتمل التثبيت ✓", "Installation complete ✓"); size: 20; weight: Font.Bold; Layout.fillWidth: true }
+        Label2 { text: app.t("أزِل قرص التثبيت ثم أعد التشغيل للدخول إلى DeloOS.", "Remove the installation medium, then restart into DeloOS."); color: app.ink2; Layout.fillWidth: true }
         Btn { primary: true; text: app.t("أعد التشغيل الآن", "Restart now"); onClicked: Quickshell.execDetached(["systemctl", "reboot"]) }
         Item { Layout.fillHeight: true }
     }
