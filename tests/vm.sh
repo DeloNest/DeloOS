@@ -13,12 +13,25 @@ VM="$ROOT/out/vm"; mkdir -p "$VM"
 ISO="${2:-$(ls -t "$ROOT"/out/iso/*.iso 2>/dev/null | head -1)}"
 OVMF_CODE=/usr/share/edk2/x64/OVMF_CODE.4m.fd
 OVMF_VARS=/usr/share/edk2/x64/OVMF_VARS.4m.fd
-[ -f "$VM/disk.qcow2" ] || qemu-img create -f qcow2 "$VM/disk.qcow2" 40G >/dev/null
+# A sparse 40 GB disk: takes only the space actually written.
+if command -v qemu-img >/dev/null; then
+  DISK="$VM/disk.qcow2"; FMT=qcow2; [ -f "$DISK" ] || qemu-img create -f qcow2 "$DISK" 40G >/dev/null
+else
+  DISK="$VM/disk.raw"; FMT=raw; [ -f "$DISK" ] || truncate -s 40G "$DISK"
+fi
 [ -f "$VM/vars.fd" ] || cp "$OVMF_VARS" "$VM/vars.fd"
 
+# A window with 3D when this QEMU has it, else headless (screenshots through QMP).
+if qemu-system-x86_64 -display help 2>/dev/null | grep -qx gtk \
+   && qemu-system-x86_64 -device help 2>/dev/null | grep -q '"virtio-vga-gl"'; then
+  display=(-device virtio-vga-gl -display gtk,gl=on)
+else
+  display=(-vga std -display none)
+fi
+
 common=(-enable-kvm -machine q35 -cpu host -smp 4 -m 6G
-        -drive "file=$VM/disk.qcow2,if=virtio,format=qcow2"
-        -device virtio-vga-gl -display gtk,gl=on
+        -drive "file=$DISK,if=virtio,format=$FMT"
+        "${display[@]}"
         -nic user,model=virtio-net-pci
         -device intel-hda -device hda-duplex
         -qmp "unix:$VM/qmp.sock,server,nowait")

@@ -3,6 +3,9 @@
 # installer opening by itself (DeloWay runs ~/.config/autostart once per session).
 set -euo pipefail
 U=deloos
+# The session wants en_US.UTF-8 / ar_SA.UTF-8 (deloway-session); a live ISO ships none
+# generated, so programs fell back to the "C" locale with a warning.
+locale -a 2>/dev/null | grep -qi '^ar_SA.utf8$' || locale-gen >/dev/null 2>&1 || true
 if ! id "$U" >/dev/null 2>&1; then
     useradd -m -G wheel,video,audio,input,network -s /bin/bash -c "DeloOS Live" "$U"
     passwd -d "$U" >/dev/null
@@ -11,7 +14,8 @@ H=/home/$U
 install -d -o "$U" -g "$U" "$H/.config/deloway" "$H/.config/autostart" "$H/Desktop"
 # DeloWay without its first-run wizard: the installer asks language and keyboard itself.
 if [ ! -f "$H/.config/deloway/deloway.json" ]; then
-    jq '.setupCompleted = true | .system.uiLanguage = "ar"' /usr/share/deloway/config/deloway.json \
+    # No idle sleep/lock in the live session: a locked passwordless user only confuses.
+    jq '.setupCompleted = true | .system.uiLanguage = "ar" | .power.sleepTimeout = 0' /usr/share/deloway/config/deloway.json \
         > "$H/.config/deloway/deloway.json"
     touch "$H/.config/deloway/setup_done"
 fi

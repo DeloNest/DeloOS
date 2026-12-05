@@ -2,3 +2,4 @@ out/
 *.pkg.tar.zst
 src/
 pkg/
+__pycache__/

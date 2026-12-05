@@ -12,14 +12,26 @@ import Quickshell.Io
 ShellRoot {
     id: app
 
-    // ── Look (DeloWay dark, monochrome) ─────────────────────────────────
-    readonly property color bg: "#000000"
-    readonly property color surface: "#0f0f10"
-    readonly property color surface2: "#18181a"
-    readonly property color border: Qt.rgba(1, 1, 1, 0.10)
-    readonly property color ink: "#ffffff"
-    readonly property color ink2: Qt.rgba(1, 1, 1, 0.66)
-    readonly property color ink3: Qt.rgba(1, 1, 1, 0.42)
+    // ── Look: DeloWay's three themes (monochrome), the live session's one first ──
+    // Secondary text stays at AA contrast or better on every surface.
+    property string theme: "dark"
+    readonly property var palettes: ({
+        dark:  { bg: "#000000", surface: "#0f0f10", surface2: "#1c1c1f", border: Qt.rgba(1, 1, 1, 0.12),
+                 ink: "#ffffff", ink2: Qt.rgba(1, 1, 1, 0.82), ink3: Qt.rgba(1, 1, 1, 0.62), onInk: "#000000" },
+        glass: { bg: "#101114", surface: Qt.rgba(1, 1, 1, 0.06), surface2: Qt.rgba(1, 1, 1, 0.11), border: Qt.rgba(1, 1, 1, 0.16),
+                 ink: "#ffffff", ink2: Qt.rgba(1, 1, 1, 0.84), ink3: Qt.rgba(1, 1, 1, 0.64), onInk: "#000000" },
+        light: { bg: "#f4f4f5", surface: "#ffffff", surface2: "#e7e7ea", border: Qt.rgba(0, 0, 0, 0.12),
+                 ink: "#111827", ink2: Qt.rgba(0.07, 0.09, 0.15, 0.84), ink3: Qt.rgba(0.07, 0.09, 0.15, 0.64), onInk: "#ffffff" }
+    })
+    readonly property var pal: palettes[theme] || palettes.dark
+    readonly property color bg: pal.bg
+    readonly property color surface: pal.surface
+    readonly property color surface2: pal.surface2
+    readonly property color border: pal.border
+    readonly property color ink: pal.ink
+    readonly property color ink2: pal.ink2
+    readonly property color ink3: pal.ink3
+    readonly property color onInk: pal.onInk
     readonly property color danger: "#ef4444"
     readonly property color warn: "#f59e0b"
     readonly property string font: "Cairo"
@@ -38,6 +50,18 @@ ShellRoot {
         if (Quickshell.env("DELOOS_INSTALLER_USER")) { app.userName = Quickshell.env("DELOOS_INSTALLER_USER"); app.password = app.password2 = "test1234"; }
         if (app.step === 5) planDelay.start();
     }
+    // The live session's DeloWay theme, so the installer looks like the desktop around it.
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/deloway/deloway.json"
+        onLoaded: {
+            try {
+                const n = String((JSON.parse(text()).theme || {}).themeName || "").toLowerCase();
+                if (app.palettes[n]) app.theme = n;
+            } catch (e) {}
+        }
+    }
+    property bool welcome: app.step === 0 && !Quickshell.env("DELOOS_INSTALLER_STEP")
+    readonly property bool live: Quickshell.env("USER") === "deloos"
     Timer { id: planDelay; interval: 1500; onTriggered: app.makePlan() }
     readonly property var steps: [t("اللغة", "Language"), t("لوحة المفاتيح والوقت", "Keyboard & time"),
                                    t("الشبكة", "Network"), t("القرص", "Disk"), t("المستخدم", "User"),
@@ -60,12 +84,24 @@ ShellRoot {
     property string password: ""
     property string password2: ""
     property string hostname: "deloos"
-    property bool autologin: true
+    property bool autologin: false
 
     property var plan: null
     property string planError: ""
     property real progress: 0
     property string progressLine: ""
+    property string progressStage: ""
+    property var progressLog: []           // the last lines, shown on demand
+    property var failTail: []
+    property string failLog: ""
+    function stageText(st) {
+        const m = { start: t("التحضير", "Preparing"), disk: t("تجهيز القرص", "Preparing the disk"),
+                    packages: t("تنزيل الحزم وتثبيتها", "Downloading and installing packages"),
+                    boot: t("تثبيت محمّل الإقلاع", "Installing the boot loader"),
+                    users: t("إنشاء المستخدم", "Creating the user"), snapshots: t("اللقطات", "Snapshots"),
+                    finish: t("اللمسات الأخيرة", "Finishing touches"), done: t("اكتمل", "Done") };
+        return m[st] || t("جارٍ التثبيت", "Installing");
+    }
     property string installState: ""      // "" · running · done · failed
 
     readonly property var selectedDisk: disks.find(d => d.path === device) || null
@@ -128,7 +164,10 @@ ShellRoot {
                 try {
                     const r = JSON.parse(l);
                     app.progress = r.percent / 100;
-                    if (r.line) app.progressLine = r.line;
+                    if (r.stage && r.stage !== "failed") app.progressStage = r.stage;
+                    if (r.line) { app.progressLine = r.line; app.progressLog = app.progressLog.concat([r.line]).slice(-200); }
+                    if (r.tail) app.failTail = r.tail;
+                    if (r.log) app.failLog = r.log;
                     if (r.stage === "done") { app.installState = "done"; app.step = 7; }
                     if (r.stage === "failed") app.installState = "failed";
                 } catch (e) {}
@@ -169,6 +208,57 @@ ShellRoot {
         implicitHeight: 660
         color: app.bg
 
+        // Welcome: what DeloOS is, that nothing is installed yet, and the two ways on.
+        Rectangle {
+            anchors.fill: parent
+            z: 10
+            visible: app.welcome
+            color: app.bg
+            LayoutMirroring.enabled: app.rtl
+            LayoutMirroring.childrenInherit: true
+            ColumnLayout {
+                anchors.centerIn: parent
+                width: Math.min(parent.width - 96, 620)
+                spacing: 16
+                Label2 { text: app.t("أهلًا بك في DeloOS", "Welcome to DeloOS"); size: 34; weight: Font.Bold; Layout.alignment: Qt.AlignHCenter }
+                Label2 {
+                    text: app.t("نظام مبني على Arch Linux بواجهة DeloWay، عربي من أول إقلاع: الخطوط والاتجاه ولوحة المفاتيح جاهزة.",
+                                "An Arch Linux based system with the DeloWay desktop, Arabic-ready from the first boot: fonts, direction and keyboard included.")
+                    color: app.ink2; size: 15; wrap: true; horizontalAlignment: Text.AlignHCenter; Layout.fillWidth: true
+                }
+                Rectangle {
+                    visible: app.live
+                    Layout.fillWidth: true
+                    implicitHeight: liveNote.implicitHeight + 24
+                    radius: 12
+                    color: app.surface
+                    border.color: app.border
+                    Label2 {
+                        id: liveNote
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        text: app.t("أنت الآن في وضع التجربة: النظام يعمل من الذاكرة ولم يُثبَّت بعد، وأي تغيير يضيع عند إعادة التشغيل.",
+                                    "You are in the live session: the system runs from memory and is not installed yet; changes are lost on restart.")
+                        color: app.ink; wrap: true; horizontalAlignment: Text.AlignHCenter
+                    }
+                }
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: 8
+                    spacing: 12
+                    BigChoice { title: "العربية"; subtitle: "Arabic"; active: app.lang === "ar"; onClicked: app.lang = "ar"; implicitWidth: 180; implicitHeight: 64 }
+                    BigChoice { title: "English"; subtitle: "الإنجليزية"; active: app.lang === "en"; onClicked: app.lang = "en"; implicitWidth: 180; implicitHeight: 64 }
+                }
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: 12
+                    spacing: 12
+                    Btn { primary: true; text: app.t("تثبيت DeloOS", "Install DeloOS"); onClicked: { app.welcome = false; app.step = 1; } }
+                    Btn { visible: app.live; text: app.t("تجربة بدون تثبيت", "Try without installing"); onClicked: Qt.quit() }
+                }
+            }
+        }
+
         Item {
             anchors.fill: parent
             LayoutMirroring.enabled: app.rtl
@@ -204,7 +294,7 @@ ShellRoot {
                                         anchors.centerIn: parent
                                         text: index < app.step ? "✓" : String(index + 1)
                                         size: 11
-                                        color: index < app.step ? app.bg : (index === app.step ? app.ink : app.ink3)
+                                        color: index < app.step ? app.onInk : (index === app.step ? app.ink : app.ink3)
                                     }
                                 }
                                 Label2 {
@@ -215,6 +305,20 @@ ShellRoot {
                             }
                         }
                         Item { Layout.fillHeight: true }
+                        Label2 { text: app.t("المظهر", "Appearance"); color: app.ink3; size: 11 }
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            Repeater {
+                                model: [["dark", "داكن", "Dark"], ["light", "فاتح", "Light"], ["glass", "زجاجي", "Glass"]]
+                                delegate: Chip {
+                                    required property var modelData
+                                    text: app.t(modelData[1], modelData[2])
+                                    active: app.theme === modelData[0]
+                                    onClicked: app.theme = modelData[0]
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -257,6 +361,11 @@ ShellRoot {
                             text: app.errorText(app.planError)
                             color: app.danger
                         }
+                        Label2 {
+                            visible: app.step !== 5 && !app.canContinue()
+                            text: app.blockedReason()
+                            color: app.ink2
+                        }
                         Btn {
                             primary: true
                             danger: app.step === 5
@@ -271,6 +380,24 @@ ShellRoot {
                 }
             }
         }
+    }
+
+    // What still stops "Next", in words (shown beside it).
+    function blockedReason() {
+        switch (app.step) {
+        case 2: return t("التثبيت يحتاج اتصالًا بالإنترنت", "The installation needs an internet connection");
+        case 3:
+            if (!app.device) return t("اضغط على القرص لتحديده، حتى لو كان القرص الوحيد", "Click the disk to select it, even if it is the only one");
+            if (app.diskMode === "alongside" && app.freeRegion === null) return t("اختر المساحة الفارغة", "Pick the free space");
+            if (app.encrypt) return t("كلمة مرور التشفير 8 أحرف على الأقل", "The encryption password needs 8+ characters");
+            return "";
+        case 4:
+            if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(app.userName)) return t("اسم المستخدم: أحرف إنجليزية صغيرة وأرقام", "User name: small Latin letters and digits");
+            if (app.password.length < 4) return t("كلمة المرور 4 أحرف على الأقل", "The password needs 4+ characters");
+            if (app.password !== app.password2) return t("كلمتا المرور غير متطابقتين", "The passwords do not match");
+            return t("اكتب اسم الجهاز", "Enter a computer name");
+        }
+        return "";
     }
 
     function canContinue() {
@@ -589,12 +716,21 @@ ShellRoot {
     }
 
     component PageInstall: ColumnLayout {
-        spacing: 14
+        id: pi
+        spacing: 12
+        property bool details: false
         Label2 {
             text: app.installState === "failed" ? app.t("تعذّر التثبيت.", "The installation failed.")
                                                  : app.t("جارٍ تثبيت DeloOS… هذا يأخذ عدة دقائق.", "Installing DeloOS… this takes a few minutes.")
             color: app.installState === "failed" ? app.danger : app.ink
-            size: 15
+            size: 16
+            weight: Font.DemiBold
+        }
+        Label2 {
+            visible: app.installState !== "failed"
+            text: app.stageText(app.progressStage)
+            color: app.ink2
+            size: 14
         }
         Rectangle {
             Layout.fillWidth: true
@@ -609,8 +745,54 @@ ShellRoot {
                 Behavior on width { NumberAnimation { duration: 400 } }
             }
         }
-        Label2 { text: Math.round(app.progress * 100) + "%"; color: app.ink3 }
-        Label2 { text: app.progressLine; color: app.ink3; size: 11; cut: true; Layout.fillWidth: true }
+        Label2 { text: Math.round(app.progress * 100) + "%"; color: app.ink2 }
+
+        // Why it failed: archinstall's last lines and where the full log is.
+        Rectangle {
+            visible: app.installState === "failed"
+            Layout.fillWidth: true
+            implicitHeight: failCol.implicitHeight + 24
+            radius: 12
+            color: app.surface
+            border.color: app.border
+            Column {
+                id: failCol
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 4
+                Label2 { text: app.t("السبب:", "Reason:"); weight: Font.DemiBold }
+                Repeater {
+                    model: app.failTail.slice(-6)
+                    delegate: Label2 { required property var modelData; text: modelData; color: app.ink2; size: 11; width: failCol.width; wrap: true; font.family: "monospace" }
+                }
+                Label2 {
+                    text: app.t("السجل الكامل: ", "Full log: ") + (app.failLog || "/var/log/archinstall/install.log")
+                    color: app.ink3; size: 11; width: failCol.width; wrap: true
+                }
+            }
+        }
+
+        Btn {
+            text: pi.details ? app.t("إخفاء التفاصيل", "Hide details") : app.t("عرض التفاصيل", "Show details")
+            onClicked: pi.details = !pi.details
+        }
+        Rectangle {
+            visible: pi.details
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: 12
+            color: app.surface
+            border.color: app.border
+            ListView {
+                id: logView
+                anchors.fill: parent
+                anchors.margins: 10
+                clip: true
+                model: app.progressLog
+                onCountChanged: positionViewAtEnd()
+                delegate: Label2 { required property var modelData; text: modelData; color: app.ink2; size: 11; width: logView.width; cut: true; font.family: "monospace"; LayoutMirroring.enabled: false }
+            }
+        }
         Btn {
             visible: app.installState === "failed"
             text: app.t("رجوع للملخص", "Back to the summary")
@@ -655,7 +837,7 @@ ShellRoot {
         color: primary ? (danger ? app.ink : app.ink) : (bm.containsMouse ? app.surface2 : app.surface)
         border.color: primary ? "transparent" : app.border
         border.width: 1
-        Label2 { id: bt; anchors.centerIn: parent; text: b.text; weight: Font.DemiBold; color: b.primary ? app.bg : app.ink }
+        Label2 { id: bt; anchors.centerIn: parent; text: b.text; weight: Font.DemiBold; color: b.primary ? app.onInk : app.ink }
         MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; enabled: b.enabled; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
     }
 
@@ -670,7 +852,7 @@ ShellRoot {
         color: active ? app.ink : (cm.containsMouse ? app.surface2 : app.surface)
         border.color: active ? "transparent" : app.border
         border.width: 1
-        Label2 { id: ct; anchors.centerIn: parent; text: c.text; color: c.active ? app.bg : app.ink; weight: Font.Medium }
+        Label2 { id: ct; anchors.centerIn: parent; text: c.text; color: c.active ? app.onInk : app.ink; weight: Font.Medium }
         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: c.clicked() }
     }
 
@@ -692,8 +874,8 @@ ShellRoot {
             anchors.right: parent.right
             anchors.margins: 16
             spacing: 4
-            Label2 { text: bc.title; size: 15; weight: Font.Bold; color: bc.active ? app.bg : app.ink; width: parent.width; cut: true }
-            Label2 { text: bc.subtitle; size: 11; color: bc.active ? Qt.rgba(0, 0, 0, 0.6) : app.ink3; width: parent.width; wrap: true }
+            Label2 { text: bc.title; size: 15; weight: Font.Bold; color: bc.active ? app.onInk : app.ink; width: parent.width; cut: true }
+            Label2 { text: bc.subtitle; size: 11; color: bc.active ? app.onInk : app.ink3; opacity: bc.active ? 0.75 : 1; width: parent.width; wrap: true }
         }
         MouseArea { id: bcm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bc.clicked() }
     }

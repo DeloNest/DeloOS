@@ -98,12 +98,77 @@ class Plans(unittest.TestCase):
         self.assertEqual(b["config"]["disk_config"]["disk_encryption"]["partitions"], [root["obj_id"]])
         self.assertEqual(b["creds"]["encryption_password"], "longenough")
 
+    def test_sizes_carry_the_disk_sector(self):
+        for sector in (512, 4096):
+            d = disk()
+            d["sector"] = sector
+            for p in parts_of(plan([d], {"mode": "erase", "device": "/dev/vda"})):
+                self.assertEqual(p["size"]["sector_size"], {"value": sector, "unit": "B"})
+                self.assertEqual(p["start"]["sector_size"], {"value": sector, "unit": "B"})
+
     def test_bad_inputs(self):
         for user, err in ((dict(BASE["user"], name="Bad Name"), "bad_username"),
                           (dict(BASE["user"], password="1"), "password_short")):
             with self.subTest(err=err), self.assertRaisesRegex(di.PlanError, err):
                 with mock.patch.object(di, "list_disks", return_value=[disk()]):
                     di.build(dict(BASE, user=user, disk={"mode": "erase", "device": "/dev/vda"}))
+
+
+class Progress(unittest.TestCase):
+    def run_lines(self, lines):
+        pc, st = 1.0, "start"
+        seen = []
+        for l in lines:
+            pc, st = di.progress(di.clean(l), pc, st)
+            seen.append(pc)
+        return seen
+
+    def test_package_names_do_not_jump(self):
+        seen = self.run_lines(["Installing packages: ['base', 'grub', 'snapper']",
+                               ":: downloading grub-2.12 ...", " snapper-0.11 downloading...",
+                               "( 10/100) installing custom-thing"])
+        self.assertEqual(seen[:3], [20, 20, 20])
+        self.assertAlmostEqual(seen[3], 26.0)
+
+    def test_ansi_and_carriage_returns(self):
+        self.assertEqual(di.clean("\x1b[2K[#####-] 97%\r( 50/100) installing x\x1b[0m"), "( 50/100) installing x")
+
+    def test_stages_only_forward(self):
+        seen = self.run_lines(["Creating partitions: /dev/vda", "Adding bootloader Grub to /dev/vda1",
+                               "Wiping partitions and metadata: /dev/vda"])
+        self.assertEqual(seen, [10, 85, 85])
+
+
+class AgainstArchinstall(unittest.TestCase):
+    """Feeds the plan to archinstall's own parsers (the same version the ISO ships).
+    Skipped where archinstall is not importable: python -m venv v && v/bin/pip install archinstall==4.4"""
+
+    def setUp(self):
+        try:
+            from archinstall.lib.models import device as dev
+        except Exception as e:                       # not installed here
+            self.skipTest(f"archinstall not importable: {e}")
+        self.dev = dev
+
+    def test_partitions_parse(self):
+        dev = self.dev
+        d = disk(parts=[("/dev/vda1", MiB, GiB, "vfat"), ("/dev/vda2", GiB + MiB, 50 * GiB, "ntfs")])
+        answers = [{"mode": "erase", "device": "/dev/vda", "encrypt": True, "encryption_password": "longenough"},
+                   {"mode": "alongside", "device": "/dev/vda", "free_region": {"start": d["free"][-1]["start"]}}]
+        for sector in (512, 4096):
+            d["sector"] = sector
+            for ans in answers:
+                for p in parts_of(plan([d], ans)):
+                    with self.subTest(sector=sector, mode=ans["mode"], status=p["status"]):
+                        dev.ModificationStatus(p["status"])
+                        start, length = dev.Size.parse_args(p["start"]), dev.Size.parse_args(p["size"])
+                        self.assertEqual(start.sector_size.value, sector)
+                        self.assertGreater(length.value, 0)
+                        if p["fs_type"]:
+                            dev.FilesystemType(p["fs_type"])
+                        for f in p["flags"]:
+                            self.assertIsNotNone(dev.PartitionFlag.from_string(f), f)
+                        dev.SubvolumeModification.parse_args(p["btrfs"])
 
 
 if __name__ == "__main__":

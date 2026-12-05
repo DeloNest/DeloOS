@@ -176,8 +176,13 @@ def options() -> dict:
 
 
 # ── Answers → archinstall configuration ─────────────────────────────────────
+# archinstall parses every size with its disk's sector size (SectorSize.parse_args reads
+# ["value"]): None crashed the install at 1%. Set from the chosen disk (512 or 4096).
+_SECTOR = 512
+
+
 def size(v: int) -> dict:
-    return {"value": int(v), "unit": "B", "sector_size": None}
+    return {"value": int(v), "unit": "B", "sector_size": {"value": _SECTOR, "unit": "B"}}
 
 
 def part(status, start, length, fs=None, mountpoint=None, flags=(), subvols=(), dev_path=None, opts=()):
@@ -203,6 +208,8 @@ class PlanError(Exception):
 def disk_config(a: dict, disks: list, uefi: bool) -> tuple:
     d = a.get("disk") or {}
     disk = next((x for x in disks if x["path"] == d.get("device")), None)
+    global _SECTOR
+    _SECTOR = int((disk or {}).get("sector") or 512)
     if not disk:
         raise PlanError("disk_missing")
     mode = d.get("mode")
@@ -345,9 +352,9 @@ def build(a: dict) -> dict:
         % (shlex.quote(lang), shlex.quote(json.dumps(keyboard)), name),
         f"chown {name}:{name} /home/{name}/.config/deloway/deloway.json",
     ]
-    if u.get("autologin"):
+    if u.get("autologin"):   # the same file DeloWay's Settings → Users and lock screen read
         commands.append("printf '[Autologin]\\nUser=%s\\nSession=deloway.desktop\\nRelogin=false\\n' %s"
-                        " > /etc/sddm.conf.d/30-deloos-autologin.conf" % ("%s", shlex.quote(name)))
+                        " > /etc/sddm.conf.d/20-deloway-autologin.conf" % ("%s", shlex.quote(name)))
 
     config = {
         "archinstall-language": "English",
@@ -378,10 +385,34 @@ def build(a: dict) -> dict:
 
 
 # ── Install ──────────────────────────────────────────────────────────────────
-STAGES = [("Wiping", "disk", 5), ("Creating partitions", "disk", 10), ("Formatting", "disk", 15),
-          ("Installing packages", "packages", 25), ("pacstrap", "packages", 30),
-          ("Installing bootloader", "boot", 85), ("Grub", "boot", 88), ("snapper", "snapshots", 92),
-          ("custom", "finish", 95), ("Installation completed", "done", 100)]
+# Progress from archinstall's own messages, matched at the start of a line (a package
+# name such as "snapper" or "grub" in a download line no longer jumps the bar), and only
+# forwards. During package installation pacman's "( n/m) installing" counts 20 → 80 %.
+STAGES = [(r"^Wiping partitions", "disk", 5), (r"^(Delete existing partition|Use existing device)", "disk", 6),
+          (r"^Creating partitions", "disk", 10), (r"^(luks2 formatting|Creating subvolumes)", "disk", 15),
+          (r"^(Waiting for pacman-init|Installing packages)", "packages", 20),
+          (r"^(GRUB (boot|EFI) partition|Adding bootloader)", "boot", 85),
+          (r"^(Creating user|Setting password for)", "users", 90),
+          (r"^Executing custom command", "finish", 95)]
+PACMAN_COUNT = re.compile(r"^\(\s*(\d+)/(\d+)\)\s+(installing|upgrading|reinstalling)")
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][A-Z0-9]")
+INSTALL_LOG = "/var/log/archinstall/install.log"
+
+
+def clean(line: str) -> str:
+    """archinstall/pacman output as plain text: no colour codes, only the last \\r frame."""
+    return ANSI.sub("", line.split("\r")[-1]).strip()
+
+
+def progress(line: str, percent: float, stage: str):
+    for rx, st, pc in STAGES:
+        if pc > percent and re.search(rx, line):
+            percent, stage = pc, st
+    m = PACMAN_COUNT.match(line)
+    if m and stage == "packages":
+        n, total = int(m.group(1)), max(1, int(m.group(2)))
+        percent = max(percent, min(80.0, 20 + 60 * n / total))
+    return percent, stage
 
 
 def install(a: dict):
@@ -397,20 +428,24 @@ def install(a: dict):
     out({"stage": "start", "percent": 1, "line": ""})
     proc = subprocess.Popen(["archinstall", "--config", str(cfg), "--creds", str(creds), "--silent"],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-    percent, stage = 1, "start"
+    percent, stage, tail = 1.0, "start", []
     try:
-        for line in proc.stdout:
-            line = line.rstrip()
-            for key, st, pc in STAGES:
-                if key.lower() in line.lower() and pc > percent:
-                    percent, stage = pc, st
-            if stage == "packages" and percent < 80 and ("installing" in line.lower() or "downloading" in line.lower()):
-                percent = min(80, percent + 0.2)
+        for raw in proc.stdout:
+            line = clean(raw)
+            if not line:
+                continue
+            tail = (tail + [line])[-25:]
+            percent, stage = progress(line, percent, stage)
             out({"stage": stage, "percent": round(percent, 1), "line": line[-300:]})
         rc = proc.wait()
     finally:
         creds.unlink(missing_ok=True)        # the passwords never stay on disk
-    out({"stage": "done" if rc == 0 else "failed", "percent": 100 if rc == 0 else percent, "line": "", "code": rc})
+    end = {"stage": "done" if rc == 0 else "failed", "percent": 100 if rc == 0 else round(percent, 1),
+           "line": "", "code": rc}
+    if rc != 0:
+        # the reason, not archinstall's last "share-log" hint: the lines before it and the log
+        end.update(tail=[l for l in tail if "share-log" not in l][-15:], log=INSTALL_LOG)
+    out(end)
     sys.exit(rc)
 
 
