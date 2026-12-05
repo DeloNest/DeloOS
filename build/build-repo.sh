@@ -56,6 +56,13 @@ while read -r n; do
   echo "==> $n (AUR)"
   rm -rf "$WORK/aur/$n"
   git clone --depth 1 "https://aur.archlinux.org/$n.git" "$WORK/aur/$n"
+  # Upstream signing keys the recipe trusts (validpgpkeys), so makepkg can verify the
+  # sources (helium-browser-bin signs its tarball).
+  for k in $(cd "$WORK/aur/$n" && makepkg --printsrcinfo | awk '$1 == "validpgpkeys" {print $3}'); do
+    gpg --list-keys "$k" >/dev/null 2>&1 \
+      || gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys "$k" \
+      || gpg --keyserver hkps://keys.openpgp.org --recv-keys "$k" || true
+  done
   build_dir "$WORK/aur/$n" "${AUR_FLAGS[@]}"
   # Later AUR packages may need this one (pamac-aur needs libpamac-aur).
   [ -z "${CI:-}" ] || sudo pacman -U --noconfirm "$ARCHDIR/$n"-[0-9]*.pkg.tar.zst
