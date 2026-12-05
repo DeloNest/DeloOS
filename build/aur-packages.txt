@@ -5,4 +5,3 @@ libpamac-aur
 pamac-aur
 helium-browser-bin
 ttf-readex-pro
-ttf-rubik-vf

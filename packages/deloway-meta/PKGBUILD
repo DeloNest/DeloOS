@@ -13,7 +13,7 @@ license=('GPL-3.0-only')
 depends=(
   deloway-shell deloway-settings deloos-keyring
   # look
-  ttf-cairo ttf-readex-pro ttf-rubik-vf inter-font noto-fonts noto-fonts-emoji ttf-jetbrains-mono-nerd deloway-icon-theme
+  ttf-cairo ttf-readex-pro ttf-rubik-deloos inter-font noto-fonts noto-fonts-emoji ttf-jetbrains-mono-nerd deloway-icon-theme
   # desktop plumbing
   xdg-desktop-portal-hyprland xdg-desktop-portal-gtk gnome-keyring polkit gvfs gvfs-mtp udisks2
   # apps

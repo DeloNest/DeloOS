@@ -1,0 +1,24 @@
+# Rubik variable font from Google Fonts (Latin, Hebrew, Cyrillic).
+# The AUR recipe (ttf-rubik-vf) fails its checksums; this one pins a google/fonts commit.
+pkgname=ttf-rubik-deloos
+pkgver=2.300
+pkgrel=1
+pkgdesc="Rubik variable font (Google Fonts) for DeloWay's Appearance settings"
+arch=(any)
+url="https://fonts.google.com/specimen/Rubik"
+license=(OFL-1.1)
+provides=(ttf-rubik-vf)
+conflicts=(ttf-rubik-vf)
+_commit=e09ebe46ba39be6077deb3fe9a866fce278bb9f8
+_base="https://raw.githubusercontent.com/google/fonts/${_commit}/ofl/rubik"
+source=("Rubik-VF.ttf::${_base}/Rubik%5Bwght%5D.ttf"
+        "Rubik-Italic-VF.ttf::${_base}/Rubik-Italic%5Bwght%5D.ttf"
+        "OFL.txt::${_base}/OFL.txt")
+sha256sums=('1b3a7437ba2af80e465e773ed60c5036d1ba6ace492d89046dbcf18fb31e4e88'
+            '08c6c4018a5ada8b517407b46897e46cf6ebb106853fbd3e89addb51d3b59c62'
+            '472cbe7c25441df63e9c7864b43eb3c0f4b3df950c66a76224e6cfe1eae843fb')
+
+package() {
+  install -Dm644 Rubik-VF.ttf Rubik-Italic-VF.ttf -t "$pkgdir/usr/share/fonts/TTF"
+  install -Dm644 OFL.txt "$pkgdir/usr/share/licenses/$pkgname/OFL.txt"
+}
