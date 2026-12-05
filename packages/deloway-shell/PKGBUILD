@@ -5,7 +5,7 @@
 # Local builds from a checkout:  DELOWAY_SOURCE="git+file:///path/to/DeloWay#branch=master" makepkg
 
 pkgname=deloway-shell
-pkgver=2026.12.06
+pkgver=2026.12.07
 pkgrel=1
 pkgdesc="DeloWay — a monochrome Wayland desktop shell for Hyprland, built with Quickshell"
 arch=('any')
