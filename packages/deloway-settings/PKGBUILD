@@ -5,7 +5,7 @@
 # profile and the [deloos] repository. Services are enabled by the installer.
 
 pkgname=deloway-settings
-pkgver=2026.12.06
+pkgver=2026.12.07
 pkgrel=1
 pkgdesc="DeloOS system defaults (login screen, zram, DDC/CI, hotspot, firewall profile, repository)"
 arch=('any')
