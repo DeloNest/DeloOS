@@ -21,7 +21,7 @@ jobs:
       - name: Prepare Arch
         run: |
           grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
-          pacman -Syu --noconfirm --needed base-devel git sudo gnupg
+          pacman -Syu --noconfirm --needed base-devel git sudo gnupg nodejs   # nodejs: spicetify-cli builds with it but does not list it
           useradd -m builder
           echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
       - uses: actions/checkout@v4
