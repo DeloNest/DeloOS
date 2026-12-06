@@ -1,0 +1,5 @@
+# DeloOS defaults (a user's own ~/.config/mimeapps.list wins).
+# AppImages downloaded from the internet open in Gear Lever, which installs them.
+[Default Applications]
+application/vnd.appimage=it.mijorus.gearlever.desktop
+application/x-iso9660-appimage=it.mijorus.gearlever.desktop

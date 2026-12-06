@@ -7,3 +7,7 @@ helium-browser-bin
 ttf-readex-pro
 zapzap
 spicetify-cli
+python-desktop-entry-lib
+python-ftputil
+dwarfs-bin
+gearlever
