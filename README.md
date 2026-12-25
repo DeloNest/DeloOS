@@ -1,81 +1,64 @@
-<div align="center">
+<p align="right"><strong>English</strong> | <a href="README.ar.md">العربية</a></p>
 
 # DeloOS
 
-**توزيعة لينكس عربية مبنية على Arch، بواجهة DeloWay**
+An Arch-based Linux distribution with first-class Arabic support and the [DeloWay](https://github.com/DeloNest/DeloWay) desktop environment on Hyprland.
 
-[تنزيل آخر نسخة](https://github.com/DeloNest/DeloOS/releases/latest) · [DeloWay](https://github.com/DeloNest/DeloWay) · [English](#english)
+[Download Latest ISO](https://github.com/DeloNest/DeloOS/releases/latest) · [DeloWay](https://github.com/DeloNest/DeloWay)
 
-![سطح المكتب](docs/screenshots/desktop.webp)
+![Desktop](docs/screenshots/desktop.webp)
 
-</div>
+## Overview
 
-## لماذا DeloOS؟
+- **Arabic-ready from first boot:** Arabic fonts, RTL layout, Arabic keyboard layout, and Hijri calendar are preconfigured.
+- **DeloWay desktop:** Three top bar capsules, application dock, and dark, light, and translucent glass themes.
+- **Safe updates:** Automatic btrfs snapshot before each system update, bootable from GRUB.
+- **Guided installer:** Erase disk, install alongside Windows, or manual partitioning, with optional disk encryption.
+- **Arch foundation:** Official Arch repositories, AUR support, and a signed `[deloos]` system package repository.
 
-- **عربي من أول إقلاع:** الخطوط، والاتجاه من اليمين لليسار، ولوحة المفاتيح العربية، والتقويم الهجري جاهزة بدون إعداد.
-- **واجهة نظيفة:** DeloWay بثلاث كبسولات علوية وشريط تطبيقات، وسمات داكنة وفاتحة وزجاجية.
-- **تحديثات آمنة:** لقطة btrfs تلقائية قبل كل تحديث، ويمكنك الرجوع لها من قائمة الإقلاع.
-- **مثبّت بسيط:** يمسح القرص، أو يثبّت بجانب ويندوز، أو بتقسيم يدوي، مع تشفير اختياري.
-- **Arch تحت الغطاء:** مستودعات Arch الرسمية وAUR، ومستودع `[deloos]` موقّع لحزم النظام.
+## Screenshots
 
-## لقطات
-
-| الإعدادات السريعة | نظرة عامة على النوافذ |
+| Quick Settings | Window Overview |
 |---|---|
-| ![الإعدادات السريعة](docs/screenshots/qs.webp) | ![نظرة عامة](docs/screenshots/overview.webp) |
-| **الإعدادات** | **المثبّت** |
-| ![الإعدادات](docs/screenshots/settings.webp) | ![المثبّت](docs/screenshots/installer.webp) |
+| ![Quick Settings](docs/screenshots/qs.webp) | ![Window Overview](docs/screenshots/overview.webp) |
+| **Settings** | **Installer** |
+| ![Settings](docs/screenshots/settings.webp) | ![Installer](docs/screenshots/installer.webp) |
 
-## التثبيت
+## Installation
 
-1. نزّل ملف ISO من [صفحة الإصدارات](https://github.com/DeloNest/DeloOS/releases/latest) وتحقّق من `sha256`.
-2. اكتبه على فلاشة (مثلًا بـ [Ventoy](https://www.ventoy.net) أو `dd`).
-3. أقلع منها: تفتح DeloWay مباشرة في وضع التجربة، ويظهر المثبّت.
-4. اختر «تثبيت DeloOS» واتبع الخطوات.
+1. Download the latest ISO from [Releases](https://github.com/DeloNest/DeloOS/releases/latest) and verify its `sha256` checksum.
+2. Write the image to a USB drive (using [Ventoy](https://www.ventoy.net) or `dd`).
+3. Boot from the USB drive. DeloWay opens directly into the live session and launches the installer.
+4. Select **Install DeloOS** and follow the steps.
 
-**المتطلبات:** معالج 64 بت، ذاكرة 4 جيجا على الأقل، قرص 25 جيجا، واتصال إنترنت أثناء التثبيت.
+**Requirements:** 64-bit CPU, at least 4 GB RAM, 25 GB storage, and an internet connection during installation.
 
-> على VMware فعّل خيار **Accelerate 3D graphics** في إعدادات الجهاز الوهمي.
+> On VMware, enable **Accelerate 3D graphics** in the virtual machine display settings.
 
-## بنية المستودع
+## Repository Structure
 
-| المجلد | المحتوى |
+| Directory | Contents |
 |---|---|
-| `packages/` | حزم النظام: `deloway-shell`، `deloway-settings`، `deloway-meta`، تعريفات الرسوميات، الأيقونات، المثبّت، مفتاح التوقيع |
-| `build/` | بناء مستودع `[deloos]` (الحزم + ما يلزم من AUR) |
-| `iso/` | ملف تعريف archiso لقرص الإقلاع |
-| `installer/` | المثبّت: واجهة QML ومحرك فوق archinstall |
-| `tests/` | تشغيل ISO في QEMU للاختبار |
+| `packages/` | System packages: `deloway-shell`, `deloway-settings`, `deloway-meta`, graphics drivers, icons, installer, and signing key |
+| `build/` | Build scripts for the `[deloos]` package repository |
+| `iso/` | `archiso` profile for the live installation image |
+| `installer/` | QML installer interface and `archinstall` backend |
+| `tests/` | QEMU live ISO test scripts |
 
-### البناء محليًا
+### Local Build
 
 ```bash
-build/build-repo.sh          # يبني مستودع الحزم في out/repo
-sudo iso/build-iso.sh        # يبني ملف ISO في out/iso
-tests/vm.sh live             # يشغّله في جهاز وهمي
+build/build-repo.sh          # Build package repository in out/repo
+sudo iso/build-iso.sh        # Build ISO image in out/iso
+tests/vm.sh live             # Boot the ISO in QEMU
 ```
 
-البناء الآلي على GitHub Actions يبني المستودع وملف ISO وينشرهما في صفحة الإصدارات.
+Automated builds run on GitHub Actions and publish the repository and ISO to Releases.
 
-## المساهمة
+## Issue Reporting
 
-البلاغات والاقتراحات مرحّب بها في [Issues](https://github.com/DeloNest/DeloOS/issues). ولو المشكلة في الواجهة نفسها (الكبسولات، الإعدادات، السمات) فمكانها [مستودع DeloWay](https://github.com/DeloNest/DeloWay/issues).
+Bug reports and suggestions can be opened in [Issues](https://github.com/DeloNest/DeloOS/issues). For issues specific to the desktop shell (top bar, settings, themes), report them in [DeloWay](https://github.com/DeloNest/DeloWay/issues).
 
-## الترخيص
+## License
 
-[GPL-3.0](LICENSE)
-
----
-
-<a id="english"></a>
-
-## English
-
-**DeloOS** is an Arabic-first Linux distribution based on Arch Linux, shipping the [DeloWay](https://github.com/DeloNest/DeloWay) desktop on Hyprland.
-
-- Arabic fonts, RTL, keyboard and Hijri calendar ready from the first boot
-- Automatic btrfs snapshots before every update, bootable from GRUB
-- Simple installer: erase disk, install alongside Windows, or manual partitioning, with optional encryption
-- Official Arch repositories and AUR, plus a signed `[deloos]` repository
-
-Download the latest ISO from [Releases](https://github.com/DeloNest/DeloOS/releases/latest). Requirements: 64-bit CPU, 4 GB RAM, 25 GB disk, internet during installation. Licensed under GPL-3.0.
+Licensed under [GPL-3.0](LICENSE).
