@@ -135,6 +135,10 @@ deloway-shell
 deloway-settings
 deloos-installer
 deloway-icon-theme
+dconf
+gsettings-desktop-schemas
+adw-gtk-theme
+breeze
 ttf-cairo
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk

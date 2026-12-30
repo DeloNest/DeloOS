@@ -4,7 +4,7 @@
 # The graphics driver comes from deloway-hw-{nvidia,amd,intel} (picked by the installer).
 
 pkgname=deloway-meta
-pkgver=2026.12.07
+pkgver=2026.12.31
 pkgrel=1
 pkgdesc="DeloOS: the complete DeloWay desktop"
 arch=('any')
@@ -14,7 +14,7 @@ depends=(
   deloway-shell deloway-settings deloos-keyring
   # look
   dconf gsettings-desktop-schemas adw-gtk-theme breeze
-  ttf-cairo ttf-readex-pro ttf-rubik-deloos inter-font noto-fonts noto-fonts-emoji ttf-jetbrains-mono-nerd deloway-icon-theme
+  ttf-cairo ttf-readex-pro ttf-rubik-deloos ttf-dejavu inter-font noto-fonts noto-fonts-emoji ttf-jetbrains-mono-nerd deloway-icon-theme
   # desktop plumbing
   xdg-desktop-portal-hyprland xdg-desktop-portal-gtk gnome-keyring polkit gvfs gvfs-mtp udisks2
   # apps

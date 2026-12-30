@@ -118,6 +118,20 @@ class Plans(unittest.TestCase):
                 with mock.patch.object(di, "list_disks", return_value=[disk()]):
                     di.build(dict(BASE, user=user, disk={"mode": "erase", "device": "/dev/vda"}))
 
+    def test_config_ownership_services_fullname_and_extras(self):
+        a = dict(BASE, extras=["pamac-aur", "flatpak"], disk={"mode": "erase", "device": "/dev/vda"})
+        a["user"] = dict(BASE["user"], fullname="Waleed Test", autologin=True)
+        with mock.patch.object(di, "list_disks", return_value=[disk()]), mock.patch.object(di, "is_uefi", return_value=True):
+            b = di.build(a)
+        cmds = "\n".join(b["config"]["custom_commands"])
+        self.assertIn("/home/test/.config /home/test/.config/deloway /home/test/.cache /home/test/.local", cmds)
+        self.assertIn("chown -R test:test /home/test/.config /home/test/.cache /home/test/.local", cmds)
+        self.assertIn('defaultApps.browser = "helium-browser"', cmds)
+        self.assertIn("usermod -c 'Waleed Test' test", cmds)
+        self.assertIn("flatpak remote-add --if-not-exists flathub", cmds)
+        self.assertIn("mkdir -p /etc/sddm.conf.d", cmds)
+        self.assertIn("grub-btrfsd", b["config"]["services"])
+
 
 class Progress(unittest.TestCase):
     def run_lines(self, lines):

@@ -45,7 +45,7 @@ MIN_SYSTEM = 25 * GiB                 # smallest space DeloOS is installed on
 BOOT_SIZE = 1 * GiB
 REPO_URL = os.environ.get("DELOOS_REPO_URL", "https://github.com/DeloNest/DeloOS/releases/download/repo-$arch")
 BTRFS_SUBVOLS = [("@", "/"), ("@home", "/home"), ("@log", "/var/log"), ("@pkg", "/var/cache/pacman/pkg")]
-SERVICES = ["NetworkManager", "bluetooth", "sddm", "power-profiles-daemon", "ufw", "fstrim.timer"]
+SERVICES = ["NetworkManager", "bluetooth", "sddm", "power-profiles-daemon", "ufw", "fstrim.timer", "grub-btrfsd"]
 
 
 def out(obj):
@@ -347,15 +347,22 @@ def build(a: dict) -> dict:
         # Both languages available; the interface language comes from DeloWay's own config.
         "sed -i 's/^#\\(ar_SA.UTF-8\\)/\\1/; s/^#\\(en_US.UTF-8\\)/\\1/' /etc/locale.gen && locale-gen",
         "sed -i 's/^ENABLED=no/ENABLED=yes/' /etc/ufw/ufw.conf",
-        # DeloWay for the new user: language and keyboards chosen here; the first-run wizard does the rest.
-        f"install -d -o {name} -g {name} /home/{name}/.config/deloway",
-        "jq --arg lang %s --argjson kb %s '.system.uiLanguage = $lang | .system.keyboardLayouts = $kb | .defaultApps.browser = \"helium\" | .defaultApps.fileManager = \"nautilus\"' "
+        # DeloWay for the new user: ensure parent dirs (~/.config, ~/.cache, ~/.local) are
+        # owned by the user (install -d -o only sets owner on the final directory, which left
+        # ~/.config owned by root and broke Helium and GTK/Qt theming).
+        f"install -d -o {name} -g {name} /home/{name}/.config /home/{name}/.config/deloway /home/{name}/.cache /home/{name}/.local /home/{name}/.local/share /home/{name}/.local/state",
+        "jq --arg lang %s --argjson kb %s '.system.uiLanguage = $lang | .system.keyboardLayouts = $kb | .defaultApps.browser = \"helium-browser\" | .defaultApps.fileManager = \"nautilus\"' "
         "/usr/share/deloway/config/deloway.json > /home/%s/.config/deloway/deloway.json"
         % (shlex.quote(lang), shlex.quote(json.dumps(keyboard)), name),
-        f"chown {name}:{name} /home/{name}/.config/deloway/deloway.json",
+        f"chown -R {name}:{name} /home/{name}/.config /home/{name}/.cache /home/{name}/.local",
     ]
+    fullname = " ".join(str(u.get("fullname") or "").splitlines()).strip()
+    if fullname:
+        commands.append(f"usermod -c {shlex.quote(fullname)} {name}")
+    if "flatpak" in extras:
+        commands.append("flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true")
     if u.get("autologin"):   # the same file DeloWay's Settings → Users and lock screen read
-        commands.append("printf '[Autologin]\\nUser=%s\\nSession=deloway.desktop\\nRelogin=false\\n' %s"
+        commands.append("mkdir -p /etc/sddm.conf.d && printf '[Autologin]\\nUser=%s\\nSession=deloway.desktop\\nRelogin=false\\n' %s"
                         " > /etc/sddm.conf.d/20-deloway-autologin.conf" % ("%s", shlex.quote(name)))
 
     config = {
