@@ -6,6 +6,10 @@ U=deloos
 # The session wants en_US.UTF-8 / ar_SA.UTF-8 (deloway-session); a live ISO ships none
 # generated, so programs fell back to the "C" locale with a warning.
 locale -a 2>/dev/null | grep -qi '^ar_SA.utf8$' || locale-gen >/dev/null 2>&1 || true
+# Belt-and-suspenders: ensure Cairo is in the system fontconfig cache before SDDM/DeloWay starts.
+if [ "$(fc-match -f '%{family}' Cairo 2>/dev/null || true)" != "Cairo" ]; then
+    fc-cache -frs >/dev/null 2>&1 || true
+fi
 if ! id "$U" >/dev/null 2>&1; then
     useradd -m -G wheel,video,audio,input,network -s /bin/bash -c "DeloOS Live" "$U"
     passwd -d "$U" >/dev/null

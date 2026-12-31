@@ -1,0 +1,15 @@
+# remove from airootfs!
+# Work around fontconfig 2.19.0 FcCacheTimeValid() treating /usr/share/fonts as
+# unchanged under mkarchiso's SOURCE_DATE_EPOCH when fontconfig is installed
+# before font packages (causing fontconfig.hook's `fc-cache -s` to skip them).
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/share/fonts/*
+
+[Action]
+Description = Rebuilding fontconfig cache cleanly (fontconfig 2.19 SOURCE_DATE_EPOCH fix)...
+When = PostTransaction
+Depends = fontconfig
+Exec = /usr/bin/fc-cache -frs

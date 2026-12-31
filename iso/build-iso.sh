@@ -36,5 +36,17 @@ cp -a "$ROOT/iso/profile" "$WORK/profile"
 sed -i "s|@DELOOS_REPO@|$REPO|" "$WORK/profile/pacman.conf"
 mkdir -p "$OUT"
 echo "==> Building DeloOS ISO with repository $REPO"
-mkarchiso -v -r -w "$WORK/work" -o "$OUT" "$WORK/profile"
+mkarchiso -v -w "$WORK/work" -o "$OUT" "$WORK/profile"
+# Verify the built airootfs fontconfig cache actually resolves Cairo & Arabic
+# (with SOURCE_DATE_EPOCH unset, matching live boot runtime).
+AIROOTFS="$WORK/work/x86_64/airootfs"
+if [ -d "$AIROOTFS" ] && [ -x "$AIROOTFS/usr/bin/fc-match" ]; then
+  CAIRO_MATCH="$(env -u SOURCE_DATE_EPOCH chroot "$AIROOTFS" /usr/bin/fc-match -f '%{family}' Cairo 2>/dev/null || true)"
+  AR_MATCH="$(env -u SOURCE_DATE_EPOCH chroot "$AIROOTFS" /usr/bin/fc-match -f '%{family}' ':lang=ar' 2>/dev/null || true)"
+  echo "==> Fontconfig check in airootfs: Cairo -> '$CAIRO_MATCH', :lang=ar -> '$AR_MATCH'"
+  if [ "$CAIRO_MATCH" != "Cairo" ]; then
+    echo "ERROR: Cairo font missing from airootfs fontconfig cache (got '$CAIRO_MATCH')!" >&2
+    exit 1
+  fi
+fi
 ls -lh "$OUT"/*.iso
