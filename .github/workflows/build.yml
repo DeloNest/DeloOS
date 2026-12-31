@@ -49,7 +49,18 @@ jobs:
           if ! gh release view repo-x86_64 >/dev/null 2>&1; then
             gh release create repo-x86_64 --title "DeloOS repository (x86_64)" --notes "" --latest=false
           fi
-          gh release upload repo-x86_64 out/repo/x86_64/* --clobber
+          for f in out/repo/x86_64/*; do
+            ok=0
+            for attempt in 1 2 3 4 5; do
+              if gh release upload repo-x86_64 "$f" --clobber; then
+                ok=1
+                break
+              fi
+              echo "Retry $attempt failed for $f, sleeping..."
+              sleep $((attempt * 3))
+            done
+            [ "$ok" -eq 1 ] || { echo "Failed to upload $f" >&2; exit 1; }
+          done
 
   iso:
     needs: repo
@@ -79,8 +90,18 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           TAG="iso-${{ github.run_number }}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" out/iso/* --clobber
-          else
-            gh release create "$TAG" out/iso/* --title "DeloOS ISO (build ${{ github.run_number }})" --notes "" --latest
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "DeloOS ISO (build ${{ github.run_number }})" --notes "" --latest
           fi
+          for f in out/iso/*; do
+            ok=0
+            for attempt in 1 2 3 4 5; do
+              if gh release upload "$TAG" "$f" --clobber; then
+                ok=1
+                break
+              fi
+              echo "Retry $attempt failed for $f, sleeping..."
+              sleep $((attempt * 3))
+            done
+            [ "$ok" -eq 1 ] || { echo "Failed to upload $f" >&2; exit 1; }
+          done
