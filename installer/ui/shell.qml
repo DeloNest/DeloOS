@@ -109,7 +109,7 @@ ShellRoot {
     property real progress: 0
     property string progressLine: ""
     property string progressStage: ""
-    property var progressLog: []
+    ListModel { id: logModel }
     property var failTail: []
     property string failLog: ""
     property string installState: ""      // "" · running · done · failed
@@ -226,7 +226,11 @@ ShellRoot {
                     const r = JSON.parse(l);
                     app.progress = r.percent / 100;
                     if (r.stage && r.stage !== "failed") app.progressStage = r.stage;
-                    if (r.line) { app.progressLine = r.line; app.progressLog = app.progressLog.concat([r.line]).slice(-250); }
+                    if (r.line) {
+                        app.progressLine = r.line;
+                        logModel.append({ "line": r.line });
+                        if (logModel.count > 200) logModel.remove(0);
+                    }
                     if (r.tail) app.failTail = r.tail;
                     if (r.log) app.failLog = r.log;
                     if (r.stage === "done") { app.installState = "done"; app.step = 6; }
@@ -237,7 +241,7 @@ ShellRoot {
         onRunningChanged: if (running) { write(JSON.stringify(app.answers())); stdinEnabled = false; }
         onExited: (code) => { if (code !== 0 && app.installState === "running") app.installState = "failed"; }
     }
-    function install() { app.installState = "running"; app.step = 5; installProc.stdinEnabled = true; installProc.running = true; }
+    function install() { logModel.clear(); app.installState = "running"; app.step = 5; installProc.stdinEnabled = true; installProc.running = true; }
 
     function gpuText(g) {
         const m = {
@@ -926,11 +930,35 @@ ShellRoot {
                     id: eraseWarn
                     anchors.fill: parent
                     anchors.margins: 10
-                    text: app.t("تنبيه: سيُمسح كل ما على هذا القرص نهائيًا، بما في ذلك: ",
-                                "Warning: everything on this disk will be erased permanently, including: ")
+                    text: app.t("تنبيه: سيُمسح القرص ", "Warning: disk ")
+                          + (app.selectedDisk ? app.selectedDisk.path : "")
+                          + app.t(" فقط نهائيًا (بما في ذلك: ", " only will be erased permanently (including: ")
                           + (app.selectedDisk ? app.selectedDisk.systems.join("، ") : "")
+                          + app.t("). الأقراص الأخرى وأقسام Windows/EFI عليها لن تُلمس.", "). Other disks and their Windows/EFI partitions will not be touched.")
                     color: app.danger
                     weight: Font.DemiBold
+                    size: 12
+                    wrap: true
+                }
+            }
+
+            // Reassuring disk safety note when erasing a disk without Windows
+            Rectangle {
+                visible: app.diskMode === "erase" && app.selectedDisk !== null && !(app.selectedDisk.systems || []).some(s => String(s).toLowerCase().includes("windows"))
+                Layout.fillWidth: true
+                implicitHeight: safeNote.implicitHeight + 20
+                radius: 12
+                color: app.surface
+                border.color: app.borderStrong
+                Label2 {
+                    id: safeNote
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    text: app.t("ملاحظة أمان: سيتم تعديل القرص المحدد (", "Safety note: only the selected disk (")
+                          + (app.selectedDisk ? app.selectedDisk.path : "")
+                          + app.t(") فقط. نظام Windows وقسم EFI الموجودان على الأقراص الأخرى لن يتأثرا إطلاقًا.",
+                                  ") will be modified. Windows and its EFI partition on other disks will remain untouched.")
+                    color: app.ink2
                     size: 12
                     wrap: true
                 }
@@ -1193,112 +1221,119 @@ ShellRoot {
         Item { Layout.fillHeight: true }
     }
 
-    component PageSummary: ColumnLayout {
-        spacing: 12
+    component PageSummary: Flickable {
+        contentHeight: summaryCol.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
 
-        Label2 {
-            Layout.fillWidth: true
-            visible: app.plan === null && !app.planError
-            text: app.t("جارٍ مراجعة خطة التثبيت…", "Checking installation plan…")
-            color: app.ink3
-        }
+        ColumnLayout {
+            id: summaryCol
+            width: parent.width
+            spacing: 12
 
-        GridLayout {
-            visible: app.plan !== null
-            Layout.fillWidth: true
-            columns: 2
-            columnSpacing: 12
-            rowSpacing: 12
-
-            Card {
+            Label2 {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-                    Label2 { text: app.t("النظام والحساب", "System & Account"); size: 13; weight: Font.Bold; color: app.ink2 }
-                    SummaryItem { k: app.t("اللغة", "Language"); v: app.lang === "ar" ? "العربية" : "English" }
-                    SummaryItem { k: app.t("لوحات المفاتيح", "Keyboards"); v: app.keyboard.join(", ") }
-                    SummaryItem { k: app.t("المنطقة الزمنية", "Time zone"); v: app.timezone }
-                    SummaryItem { k: app.t("المستخدم", "User"); v: (app.fullName ? app.fullName + " (" + app.userName + ")" : app.userName) }
-                    SummaryItem { k: app.t("اسم الجهاز", "Hostname"); v: app.hostname }
-                }
+                visible: app.plan === null && !app.planError
+                text: app.t("جارٍ مراجعة خطة التثبيت…", "Checking installation plan…")
+                color: app.ink3
             }
 
-            Card {
+            GridLayout {
+                visible: app.plan !== null
                 Layout.fillWidth: true
-                Layout.fillHeight: true
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-                    Label2 { text: app.t("الإعدادات", "Configuration"); size: 13; weight: Font.Bold; color: app.ink2 }
-                    SummaryItem { k: app.t("وضع الإقلاع", "Boot mode"); v: app.opts.uefi ? "UEFI" : "BIOS" }
-                    SummaryItem { k: app.t("الرسوميات", "Graphics"); v: app.gpuText(app.opts.gpu) }
-                    SummaryItem { k: app.t("نظام الملفات", "Filesystem"); v: "Btrfs + Snapper" }
-                    SummaryItem { k: app.t("الدخول التلقائي", "Auto-login"); v: app.autologin ? app.t("نعم", "Yes") : app.t("لا", "No") }
-                }
-            }
-        }
+                columns: 2
+                columnSpacing: 12
+                rowSpacing: 12
 
-        Card {
-            visible: app.plan !== null
-            Layout.fillWidth: true
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 8
-                Label2 { text: app.t("عمليات القرص", "Disk operations"); size: 13; weight: Font.Bold; color: app.ink2 }
-                Repeater {
-                    model: app.plan ? app.plan.summary : []
-                    delegate: Label2 {
-                        required property var modelData
+                Card {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignTop
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        wrap: true
-                        text: "•  " + app.summaryText(modelData)
-                        size: 13
-                        weight: (modelData[0] === "erase" || modelData[0] === "delete" || modelData[0] === "format") ? Font.DemiBold : Font.Normal
-                        color: (modelData[0] === "erase" || modelData[0] === "delete" || modelData[0] === "format") ? app.danger : app.ink
+                        spacing: 8
+                        Label2 { text: app.t("النظام والحساب", "System & Account"); size: 13; weight: Font.Bold; color: app.ink2 }
+                        SummaryItem { k: app.t("اللغة", "Language"); v: app.lang === "ar" ? "العربية" : "English" }
+                        SummaryItem { k: app.t("لوحات المفاتيح", "Keyboards"); v: app.keyboard.join(", ") }
+                        SummaryItem { k: app.t("المنطقة الزمنية", "Time zone"); v: app.timezone }
+                        SummaryItem { k: app.t("المستخدم", "User"); v: (app.fullName ? app.fullName + " (" + app.userName + ")" : app.userName) }
+                        SummaryItem { k: app.t("اسم الجهاز", "Hostname"); v: app.hostname }
                     }
                 }
-                Repeater {
-                    model: app.plan ? app.plan.warnings : []
-                    delegate: Rectangle {
-                        required property var modelData
+
+                Card {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignTop
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        implicitHeight: wt.implicitHeight + 16
-                        radius: 10
-                        color: Qt.alpha(app.danger, 0.12)
-                        border.color: Qt.alpha(app.danger, 0.35)
-                        Label2 {
-                            id: wt
-                            anchors.fill: parent
-                            anchors.margins: 8
-                            text: app.t("سيُمسح نظام موجود: ", "An existing system will be erased: ") + modelData[1]
-                            color: app.danger; weight: Font.Bold; size: 12; wrap: true
+                        spacing: 8
+                        Label2 { text: app.t("الإعدادات", "Configuration"); size: 13; weight: Font.Bold; color: app.ink2 }
+                        SummaryItem { k: app.t("وضع الإقلاع", "Boot mode"); v: app.opts.uefi ? "UEFI" : "BIOS" }
+                        SummaryItem { k: app.t("الرسوميات", "Graphics"); v: app.gpuText(app.opts.gpu) }
+                        SummaryItem { k: app.t("نظام الملفات", "Filesystem"); v: "Btrfs + Snapper" }
+                        SummaryItem { k: app.t("الدخول التلقائي", "Auto-login"); v: app.autologin ? app.t("نعم", "Yes") : app.t("لا", "No") }
+                    }
+                }
+            }
+
+            Card {
+                visible: app.plan !== null
+                Layout.fillWidth: true
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Label2 { text: app.t("عمليات القرص", "Disk operations"); size: 13; weight: Font.Bold; color: app.ink2 }
+                    Repeater {
+                        model: app.plan ? app.plan.summary : []
+                        delegate: Label2 {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            wrap: true
+                            text: "•  " + app.summaryText(modelData)
+                            size: 13
+                            weight: (modelData[0] === "erase" || modelData[0] === "delete" || modelData[0] === "format") ? Font.DemiBold : Font.Normal
+                            color: (modelData[0] === "erase" || modelData[0] === "delete" || modelData[0] === "format") ? app.danger : app.ink
+                        }
+                    }
+                    Repeater {
+                        model: app.plan ? app.plan.warnings : []
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: wt.implicitHeight + 16
+                            radius: 10
+                            color: Qt.alpha(app.danger, 0.12)
+                            border.color: Qt.alpha(app.danger, 0.35)
+                            Label2 {
+                                id: wt
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                text: app.t("سيُمسح نظام موجود: ", "An existing system will be erased: ") + modelData[1]
+                                color: app.danger; weight: Font.Bold; size: 12; wrap: true
+                            }
                         }
                     }
                 }
             }
-        }
 
-        Rectangle {
-            visible: app.plan !== null
-            Layout.fillWidth: true
-            implicitHeight: noteT.implicitHeight + 18
-            radius: 12
-            color: app.surface
-            border.color: app.borderStrong
-            Label2 {
-                id: noteT
-                anchors.fill: parent
-                anchors.margins: 9
-                wrap: true
-                size: 12
-                text: app.t("بعد الضغط على «ثبّت الآن» ستبدأ التغييرات على القرص ولا يمكن التراجع عنها.",
-                            "After clicking «Install now», disk changes will begin and cannot be undone.")
-                color: app.ink2
+            Rectangle {
+                visible: app.plan !== null
+                Layout.fillWidth: true
+                implicitHeight: noteT.implicitHeight + 18
+                radius: 12
+                color: app.surface
+                border.color: app.borderStrong
+                Label2 {
+                    id: noteT
+                    anchors.fill: parent
+                    anchors.margins: 9
+                    wrap: true
+                    size: 12
+                    text: app.t("بعد الضغط على «ثبّت الآن» ستبدأ التغييرات على القرص ولا يمكن التراجع عنها.",
+                                "After clicking «Install now», disk changes will begin and cannot be undone.")
+                    color: app.ink2
+                }
             }
         }
-        Item { Layout.fillHeight: true }
     }
 
     function summaryText(s) {
@@ -1373,23 +1408,24 @@ ShellRoot {
                 Layout.fillWidth: true
                 spacing: 12
                 Repeater {
-                    model: ["disk", "packages", "boot", "users", "finish"]
+                    model: ["disk", "packages", "users", "boot", "finish"]
                     delegate: RowLayout {
+                        id: stageRow
                         required property var modelData
-                        readonly property var order: ["start", "disk", "packages", "boot", "users", "finish", "done"]
+                        readonly property var order: ["start", "disk", "packages", "users", "boot", "finish", "done"]
                         readonly property int at: order.indexOf(app.progressStage)
                         readonly property int me: order.indexOf(modelData)
                         Layout.fillWidth: true
                         spacing: 12
                         Rectangle {
                             width: 18; height: 18; radius: 9
-                            color: parent.at > parent.me ? app.ink : "transparent"
-                            border.color: parent.at >= parent.me ? app.ink : app.borderStrong
+                            color: stageRow.at > stageRow.me ? app.ink : "transparent"
+                            border.color: stageRow.at >= stageRow.me ? app.ink : app.borderStrong
                             border.width: 1.5
                             Behavior on color { ColorAnimation { duration: app.base } }
-                            Label2 { anchors.centerIn: parent; visible: parent.parent.at > parent.parent.me; text: "✓"; size: 10; weight: Font.Bold; color: app.inkInverse }
+                            Label2 { anchors.centerIn: parent; visible: stageRow.at > stageRow.me; text: "✓"; size: 10; weight: Font.Bold; color: app.inkInverse }
                             SequentialAnimation on opacity {
-                                running: parent.at === parent.me
+                                running: stageRow.at === stageRow.me
                                 loops: Animation.Infinite
                                 NumberAnimation { to: 0.4; duration: 650 }
                                 NumberAnimation { to: 1.0; duration: 650 }
@@ -1397,10 +1433,10 @@ ShellRoot {
                         }
                         Label2 {
                             Layout.fillWidth: true
-                            text: app.stageText(modelData)
+                            text: app.stageText(stageRow.modelData)
                             size: 13
-                            weight: parent.at === parent.me ? Font.DemiBold : Font.Normal
-                            color: parent.at >= parent.me ? app.ink : app.ink3
+                            weight: stageRow.at === stageRow.me ? Font.DemiBold : Font.Normal
+                            color: stageRow.at >= stageRow.me ? app.ink : app.ink3
                         }
                     }
                 }
@@ -1458,9 +1494,9 @@ ShellRoot {
                 anchors.fill: parent
                 anchors.margins: 10
                 clip: true
-                model: app.progressLog
+                model: logModel
                 onCountChanged: positionViewAtEnd()
-                delegate: Label2 { required property var modelData; text: modelData; color: app.ink2; size: 11; width: logView.width; cut: true; font.family: "monospace"; LayoutMirroring.enabled: false }
+                delegate: Label2 { required property string line; text: line; color: app.ink2; size: 11; width: logView.width; cut: true; font.family: "monospace"; LayoutMirroring.enabled: false }
             }
         }
         Item { Layout.fillHeight: true; visible: !pi.details }
@@ -1522,7 +1558,9 @@ ShellRoot {
         border.width: 1
         ColumnLayout {
             id: cardInner
-            anchors.fill: parent
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
             anchors.margins: 16
             spacing: 8
         }

@@ -147,6 +147,7 @@ polkit
 gnome-keyring
 kitty
 nautilus
+btop
 jq
 # graphics in the live session: open drivers for every GPU (nouveau + NVK on NVIDIA)
 mesa

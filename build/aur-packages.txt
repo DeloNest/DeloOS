@@ -11,3 +11,4 @@ python-desktop-entry-lib
 python-ftputil
 dwarfs-bin
 gearlever
+cine

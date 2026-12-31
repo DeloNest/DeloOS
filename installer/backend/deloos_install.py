@@ -36,6 +36,7 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 import uuid
 from pathlib import Path
 
@@ -402,14 +403,21 @@ def build(a: dict) -> dict:
 # Progress from archinstall's own messages, matched at the start of a line (a package
 # name such as "snapper" or "grub" in a download line no longer jumps the bar), and only
 # forwards. During package installation pacman's "( n/m) installing" counts 20 → 80 %.
-STAGES = [(r"^Wiping partitions", "disk", 5), (r"^(Delete existing partition|Use existing device)", "disk", 6),
-          (r"^Creating partitions", "disk", 10), (r"^(luks2 formatting|Creating subvolumes)", "disk", 15),
-          (r"^(Waiting for pacman-init|Installing packages)", "packages", 20),
-          (r"^(GRUB (boot|EFI) partition|Adding bootloader)", "boot", 85),
-          (r"^(Creating user|Setting password for)", "users", 90),
-          (r"^Executing custom command", "finish", 95)]
+STAGES = [
+    (r"^Wiping partitions", "disk", 5),
+    (r"^(Delete existing partition|Use existing device)", "disk", 6),
+    (r"^Creating partitions", "disk", 10),
+    (r"^(luks2 formatting|Creating subvolumes)", "disk", 15),
+    (r"^(Waiting for pacman-init|Installing packages)", "packages", 20),
+    (r"^(Creating user|Setting password for)", "users", 82),
+    (r"^(GRUB (boot|EFI) partition|Adding bootloader|Installing grub|grub-install)", "boot", 88),
+    (r"^Executing custom command", "finish", 95),
+]
 PACMAN_COUNT = re.compile(r"^\(\s*(\d+)/(\d+)\)\s+(installing|upgrading|reinstalling)")
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][A-Z0-9]")
+VERBOSE_SPAM = re.compile(
+    r"grub-install: info: (adding a relocation entry|adding a padding fixup|writing \d+ bytes of a fixup block|copying )"
+)
 INSTALL_LOG = "/var/log/archinstall/install.log"
 
 
@@ -443,6 +451,9 @@ def install(a: dict):
     proc = subprocess.Popen(["archinstall", "--config", str(cfg), "--creds", str(creds), "--silent"],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
     percent, stage, tail = 1.0, "start", []
+    last_emit = 0.0
+    last_stage = "start"
+    last_percent = 1.0
     try:
         for raw in proc.stdout:
             line = clean(raw)
@@ -450,7 +461,18 @@ def install(a: dict):
                 continue
             tail = (tail + [line])[-25:]
             percent, stage = progress(line, percent, stage)
-            out({"stage": stage, "percent": round(percent, 1), "line": line[-300:]})
+            rounded_pct = round(percent, 1)
+            state_changed = (stage != last_stage) or (rounded_pct != last_percent)
+            if not state_changed:
+                if VERBOSE_SPAM.search(line):
+                    continue
+                now = time.monotonic()
+                if now - last_emit < 0.12:
+                    continue
+            out({"stage": stage, "percent": rounded_pct, "line": line[-300:]})
+            last_emit = time.monotonic()
+            last_stage = stage
+            last_percent = rounded_pct
         rc = proc.wait()
     finally:
         creds.unlink(missing_ok=True)        # the passwords never stay on disk
