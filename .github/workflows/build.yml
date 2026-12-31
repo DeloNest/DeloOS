@@ -44,6 +44,7 @@ jobs:
       - name: Publish repository
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           if ! gh release view repo-x86_64 >/dev/null 2>&1; then
             gh release create repo-x86_64 --title "DeloOS repository (x86_64)" --notes "" --latest=false
@@ -75,6 +76,7 @@ jobs:
       - name: Publish ISO
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           TAG="iso-${{ github.run_number }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
