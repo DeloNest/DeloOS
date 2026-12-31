@@ -1,0 +1,14 @@
+# remove from airootfs!
+# Set DeloOS Plymouth theme before 90-mkinitcpio-install.hook builds initramfs.
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Target = plymouth
+Target = deloway-settings
+
+[Action]
+Description = Setting DeloOS Plymouth boot theme...
+When = PostTransaction
+Depends = plymouth
+Exec = /usr/bin/plymouth-set-default-theme deloos

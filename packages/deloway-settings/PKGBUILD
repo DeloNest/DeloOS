@@ -6,7 +6,7 @@
 
 pkgname=deloway-settings
 pkgver=2026.12.31
-pkgrel=2
+pkgrel=3
 pkgdesc="DeloOS system defaults (login screen, zram, DDC/CI, hotspot, firewall profile, repository)"
 arch=('any')
 url="https://github.com/DeloNest/DeloOS"
