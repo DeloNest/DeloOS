@@ -6,55 +6,30 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 
-// DeloOS installer — flagship monochrome UI matching the DeloWay desktop aesthetic.
+// DeloOS installer — clean monochrome OLED UI.
 // Every decision ends in one JSON "answers" object passed to ../backend/deloos_install.py
 // (`plan` previews what will happen, `install` executes as root via sudo).
 ShellRoot {
     id: app
 
-    // ── Look: DeloWay's three monochrome themes, synced with the live session ──
-    property string theme: "dark"
-    readonly property var palettes: ({
-        dark:  { bg: "#050506", rail: "#0b0b0d", surface: "#111114", surface2: "#1b1b20",
-                 surfaceHover: "#17171c", border: Qt.rgba(1, 1, 1, 0.11), borderStrong: Qt.rgba(1, 1, 1, 0.24),
-                 ink: "#ffffff", ink2: Qt.rgba(1, 1, 1, 0.80), ink3: Qt.rgba(1, 1, 1, 0.56), onInk: "#050506" },
-        glass: { bg: "#0c0d11", rail: Qt.rgba(1, 1, 1, 0.035), surface: Qt.rgba(1, 1, 1, 0.055), surface2: Qt.rgba(1, 1, 1, 0.11),
-                 surfaceHover: Qt.rgba(1, 1, 1, 0.085), border: Qt.rgba(1, 1, 1, 0.14), borderStrong: Qt.rgba(1, 1, 1, 0.28),
-                 ink: "#ffffff", ink2: Qt.rgba(1, 1, 1, 0.82), ink3: Qt.rgba(1, 1, 1, 0.60), onInk: "#08080b" },
-        light: { bg: "#f4f4f6", rail: "#ececf0", surface: "#ffffff", surface2: "#e8e8ee",
-                 surfaceHover: "#f8f8fb", border: Qt.rgba(0, 0, 0, 0.10), borderStrong: Qt.rgba(0, 0, 0, 0.24),
-                 ink: "#111827", ink2: Qt.rgba(0.07, 0.09, 0.15, 0.80), ink3: Qt.rgba(0.07, 0.09, 0.15, 0.58), onInk: "#ffffff" }
-    })
-    readonly property var pal: palettes[theme] || palettes.dark
-    readonly property color bg: pal.bg
-    readonly property color railBg: pal.rail
-    readonly property color surface: pal.surface
-    readonly property color surface2: pal.surface2
-    readonly property color surfaceHover: pal.surfaceHover
-    readonly property color border: pal.border
-    readonly property color borderStrong: pal.borderStrong
-    readonly property color ink: pal.ink
-    readonly property color ink2: pal.ink2
-    readonly property color ink3: pal.ink3
-    readonly property color onInk: pal.onInk
-    readonly property color danger: "#ef4444"
-    readonly property color warn: "#f59e0b"
-    readonly property color okColor: "#22c55e"
+    // ── Single authoritative OLED monochrome palette (no theme switching) ──
+    readonly property color bg: "#070709"
+    readonly property color railBg: "#0c0c0f"
+    readonly property color surface: "#121216"
+    readonly property color surface2: "#1a1a20"
+    readonly property color surfaceHover: "#202028"
+    readonly property color border: Qt.rgba(1, 1, 1, 0.09)
+    readonly property color borderStrong: Qt.rgba(1, 1, 1, 0.22)
+    readonly property color ink: "#f5f5f7"
+    readonly property color ink2: Qt.rgba(1, 1, 1, 0.72)
+    readonly property color ink3: Qt.rgba(1, 1, 1, 0.46)
+    readonly property color onInk: "#070709"
+    readonly property color danger: "#e5484d"
+    readonly property color warn: "#d99b26"
     readonly property string font: "Cairo"
     readonly property int fast: 140
-    readonly property int base: 240
-    readonly property int slow: 380
-
-    readonly property var subtitles: [
-        [t("اختر لغة المثبّت والنظام الأساسي", "Choose the language of the installer and the system")],
-        [t("حدّد لوحات المفاتيح التي تكتب بها ومنطقتك الزمنية", "Select the layouts you type with and your time zone")],
-        [t("يحتاج التثبيت اتصالًا بالإنترنت لتنزيل أحدث الحزم", "Installing downloads the latest packages from Arch & DeloOS")],
-        [t("اختر القرص وطريقة التقسيم المناسبة لك", "Choose where DeloOS will be installed and how")],
-        [t("أنشئ حسابك الشخصي واسم هذا الجهاز", "Create your account and name this computer")],
-        [t("راجع جميع الإعدادات قبل تنفيذ أي تغيير على القرص", "Review everything before any changes are written to disk")],
-        [t("يجري الآن تنزيل وتجهيز نظامك الجديد", "Downloading and configuring your new system")],
-        [""]
-    ]
+    readonly property int base: 220
+    readonly property int slow: 320
 
     // ── State ───────────────────────────────────────────────────────────
     readonly property string backend: Quickshell.shellDir + "/../backend/deloos_install.py"
@@ -64,6 +39,9 @@ ShellRoot {
 
     // DELOOS_INSTALLER_STEP / _DEVICE / _USER: test & screenshot overrides
     property int step: Number(Quickshell.env("DELOOS_INSTALLER_STEP") || 0)
+    property bool welcome: app.step === 0 && !Quickshell.env("DELOOS_INSTALLER_STEP")
+    readonly property bool live: Quickshell.env("USER") === "deloos"
+
     Component.onCompleted: {
         if (Quickshell.env("DELOOS_INSTALLER_DEVICE")) app.device = Quickshell.env("DELOOS_INSTALLER_DEVICE");
         if (Quickshell.env("DELOOS_INSTALLER_USER")) {
@@ -71,31 +49,35 @@ ShellRoot {
             app.userNameEdited = true;
             app.password = app.password2 = "test1234";
         }
-        if (app.step === 5) planDelay.start();
+        if (app.step === 4) planDelay.start();
     }
 
-    FileView {
-        path: Quickshell.env("HOME") + "/.config/deloway/deloway.json"
-        onLoaded: {
-            try {
-                const n = String((JSON.parse(text()).theme || {}).themeName || "").toLowerCase();
-                if (app.palettes[n]) app.theme = n;
-            } catch (e) {}
-        }
-    }
-
-    property bool welcome: app.step === 0 && !Quickshell.env("DELOOS_INSTALLER_STEP")
-    readonly property bool live: Quickshell.env("USER") === "deloos"
     Timer { id: planDelay; interval: 1500; onTriggered: app.makePlan() }
+
     readonly property var steps: [
-        t("اللغة", "Language"),
         t("الكتابة والوقت", "Keyboard & time"),
         t("الشبكة", "Network"),
         t("القرص", "Disk"),
-        t("المستخدم", "User"),
+        t("الحساب", "Account"),
         t("الملخص", "Summary"),
         t("التثبيت", "Install"),
         t("تم", "Done")
+    ]
+
+    readonly property var subtitles: [
+        t("اختر لوحات المفاتيح ومنطقتك الزمنية", "Choose your keyboard layouts and time zone"),
+        t("تحقق من الاتصال بالإنترنت قبل المتابعة", "Check your internet connection to continue"),
+        t("اختر القرص وطريقة التثبيت المناسبة", "Choose where and how to install DeloOS"),
+        t("أنشئ حسابك الشخصي واسم الجهاز", "Create your user account and computer name"),
+        t("راجع اختياراتك قبل كتابة أي تغيير على القرص", "Review your choices before writing to disk"),
+        t("يجري تجهيز نظامك الآن", "Setting up your system now"),
+        ""
+    ]
+
+    readonly property var popularTimezones: [
+        "Asia/Riyadh", "Asia/Dubai", "Asia/Kuwait", "Asia/Qatar",
+        "Asia/Bahrain", "Africa/Cairo", "Asia/Amman", "Asia/Baghdad",
+        "Europe/London", "America/New_York", "UTC"
     ]
 
     property var disks: []
@@ -150,9 +132,9 @@ ShellRoot {
         const m = {
             start: t("التحضير", "Preparing"),
             disk: t("تجهيز القرص", "Preparing the disk"),
-            packages: t("تنزيل الحزم وتثبيتها", "Downloading and installing packages"),
-            boot: t("تثبيت محمّل الإقلاع", "Installing the boot loader"),
-            users: t("إنشاء المستخدم", "Creating the user"),
+            packages: t("تثبيت الحزم والنظام", "Installing packages"),
+            boot: t("تثبيت محمّل الإقلاع", "Installing boot loader"),
+            users: t("إنشاء الحساب", "Creating account"),
             snapshots: t("اللقطات", "Snapshots"),
             finish: t("اللمسات الأخيرة", "Finishing touches"),
             done: t("اكتمل", "Done")
@@ -176,6 +158,16 @@ ShellRoot {
             .split(/\s+/)[0]
             .replace(/^[^a-z_]+/, "")
             .slice(0, 24);
+    }
+
+    function visibleTimezones(query) {
+        const q = String(query || "").trim().toLowerCase();
+        if (q.length > 0) {
+            return (app.opts.timezones || []).filter(z => z.toLowerCase().includes(q)).slice(0, 120);
+        }
+        const list = app.popularTimezones.slice();
+        if (app.timezone && list.indexOf(app.timezone) < 0) list.unshift(app.timezone);
+        return list;
     }
 
     // ── Backend calls ───────────────────────────────────────────────────
@@ -205,7 +197,7 @@ ShellRoot {
         app.checkingNet = true;
         netProc.running = true;
     }
-    Timer { interval: 3000; running: app.step === 2; repeat: true; triggeredOnStart: true; onTriggered: app.checkNetwork() }
+    Timer { interval: 3000; running: app.step === 1; repeat: true; triggeredOnStart: true; onTriggered: app.checkNetwork() }
 
     Process {
         id: planProc
@@ -237,7 +229,7 @@ ShellRoot {
                     if (r.line) { app.progressLine = r.line; app.progressLog = app.progressLog.concat([r.line]).slice(-250); }
                     if (r.tail) app.failTail = r.tail;
                     if (r.log) app.failLog = r.log;
-                    if (r.stage === "done") { app.installState = "done"; app.step = 7; }
+                    if (r.stage === "done") { app.installState = "done"; app.step = 6; }
                     if (r.stage === "failed") app.installState = "failed";
                 } catch (e) {}
             }
@@ -245,19 +237,15 @@ ShellRoot {
         onRunningChanged: if (running) { write(JSON.stringify(app.answers())); stdinEnabled = false; }
         onExited: (code) => { if (code !== 0 && app.installState === "running") app.installState = "failed"; }
     }
-    function install() { app.installState = "running"; app.step = 6; installProc.stdinEnabled = true; installProc.running = true; }
+    function install() { app.installState = "running"; app.step = 5; installProc.stdinEnabled = true; installProc.running = true; }
 
-    function gpuShort(g) {
-        const m = { nvidia: "NVIDIA", amd: "AMD", intel: "Intel" };
-        return m[g] || t("عام", "Generic");
-    }
     function gpuText(g) {
         const m = {
-            nvidia: t("NVIDIA (تعريف NVIDIA الرسمي)", "NVIDIA (official NVIDIA driver)"),
-            amd: t("AMD (تعريف Mesa مفتوح المصدر)", "AMD (open Mesa driver)"),
-            intel: t("Intel (تعريف Mesa مفتوح المصدر)", "Intel (open Mesa driver)")
+            nvidia: "NVIDIA",
+            amd: "AMD (Mesa)",
+            intel: "Intel (Mesa)"
         };
-        return m[g] || t("عام (يعمل على أي جهاز)", "Generic (works everywhere)");
+        return m[g] || t("عام", "Generic");
     }
     function diskTypeLabel(d) {
         if (!d) return "";
@@ -268,33 +256,65 @@ ShellRoot {
     function errorText(e) {
         const m = {
             disk_missing: t("اختر القرص", "Pick a disk"),
-            disk_too_small: t("القرص أصغر من 25 جيجا", "The disk is smaller than 25 GB"),
+            disk_too_small: t("القرص أصغر من 25 جيجا", "Disk is smaller than 25 GB"),
             free_region_missing: t("اختر مساحة فارغة", "Pick a free space"),
-            free_region_too_small: t("المساحة الفارغة أقل من 25 جيجا", "The free space is under 25 GB"),
-            alongside_needs_gpt: t("هذا القرص بجدول MBR: التثبيت بجانب نظام آخر يحتاج GPT", "This disk uses MBR: installing alongside needs GPT"),
-            encryption_password_short: t("كلمة مرور التشفير 8 أحرف على الأقل", "The encryption password needs 8+ characters"),
-            no_root: t("حدد قسمًا للنظام ( / )", "Choose a partition for the system ( / )"),
-            no_boot: t("حدد قسم الإقلاع ( /boot )", "Choose a boot partition ( /boot )"),
+            free_region_too_small: t("المساحة الفارغة أقل من 25 جيجا", "Free space is under 25 GB"),
+            alongside_needs_gpt: t("التثبيت بجانب نظام آخر يحتاج GPT", "Installing alongside requires GPT"),
+            encryption_password_short: t("كلمة مرور التشفير 8 أحرف على الأقل", "Encryption password needs 8+ characters"),
+            no_root: t("حدد قسم النظام ( / )", "Select a root partition ( / )"),
+            no_boot: t("حدد قسم الإقلاع ( /boot )", "Select a boot partition ( /boot )"),
             partitions_overlap: t("قسمان يتداخلان", "Two partitions overlap"),
-            partition_past_end: t("قسم يتجاوز نهاية القرص", "A partition goes past the end of the disk"),
-            mountpoint_twice: t("نقطة تركيب مكررة", "A mount point is used twice"),
-            bad_username: t("اسم المستخدم: أحرف إنجليزية صغيرة وأرقام فقط", "User name: small Latin letters and digits"),
-            password_short: t("كلمة المرور 4 أحرف على الأقل", "The password needs 4+ characters"),
+            partition_past_end: t("قسم يتجاوز نهاية القرص", "A partition extends past the disk end"),
+            mountpoint_twice: t("نقطة تركيب مكررة", "Duplicate mount point"),
+            bad_username: t("اسم المستخدم: أحرف إنجليزية صغيرة وأرقام فقط", "Username: lowercase Latin letters and digits"),
+            password_short: t("كلمة المرور 4 أحرف على الأقل", "Password needs 4+ characters"),
             bad_hostname: t("اسم الجهاز غير صالح", "Invalid computer name")
         };
         return m[e] || e;
+    }
+
+    function blockedReason() {
+        switch (app.step) {
+        case 1: return t("اتصل بالإنترنت للمتابعة", "Connect to the internet to continue");
+        case 2:
+            if (!app.device) return t("اختر قرصًا للمتابعة", "Select a disk to continue");
+            if (app.diskMode === "alongside" && app.freeRegion === null) return t("اختر المساحة الفارغة", "Choose a free space");
+            if (app.encrypt) return t("كلمة مرور التشفير 8 أحرف على الأقل", "Encryption password needs 8+ chars");
+            return "";
+        case 3:
+            if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(app.userName)) return t("اسم المستخدم بأحرف إنجليزية صغيرة", "Use lowercase Latin letters for username");
+            if (app.password.length < 4) return t("كلمة المرور 4 أحرف على الأقل", "Password needs 4+ characters");
+            if (app.password !== app.password2) return t("كلمتا المرور غير متطابقتين", "Passwords do not match");
+            return t("أدخل اسم الجهاز", "Enter a computer name");
+        }
+        return "";
+    }
+
+    function canContinue() {
+        switch (app.step) {
+        case 1: return app.online;
+        case 2:
+            if (!app.device) return false;
+            if (app.diskMode === "alongside") return app.freeRegion !== null;
+            if (app.encrypt) return app.encPassword.length >= 8;
+            return true;
+        case 3: return /^[a-z_][a-z0-9_-]{0,31}$/.test(app.userName) && app.password.length >= 4
+                       && app.password === app.password2 && app.hostname.length > 0;
+        case 4: return app.plan !== null;
+        default: return true;
+        }
     }
 
     // ── Window ──────────────────────────────────────────────────────────
     FloatingWindow {
         id: win
         visible: true
-        title: "DeloOS Installer"
-        implicitWidth: 1120
-        implicitHeight: 740
+        title: "DeloOS"
+        implicitWidth: 1080
+        implicitHeight: 720
         color: app.bg
 
-        // ── Welcome screen ──────────────────────────────────────────────
+        // ── Minimal Welcome Screen ──────────────────────────────────────
         Rectangle {
             anchors.fill: parent
             z: 10
@@ -303,123 +323,89 @@ ShellRoot {
             LayoutMirroring.enabled: app.rtl
             LayoutMirroring.childrenInherit: true
 
-            // Subtle concentric atmospheric ring behind the hero card
-            Rectangle {
+            ColumnLayout {
                 anchors.centerIn: parent
-                width: 680; height: 480; radius: 240
-                color: Qt.alpha(app.ink, app.theme === "light" ? 0.03 : 0.025)
-            }
+                width: Math.min(parent.width - 64, 460)
+                spacing: 20
 
-            Rectangle {
-                anchors.centerIn: parent
-                width: Math.min(parent.width - 72, 660)
-                implicitHeight: welcomeCol.implicitHeight + 72
-                radius: 28
-                color: app.surface
-                border.color: app.border
-                border.width: 1
-
-                ColumnLayout {
-                    id: welcomeCol
-                    anchors.fill: parent
-                    anchors.margins: 36
-                    spacing: 18
-
-                    // Animated DeloWay 4-square monogram
-                    Item {
-                        Layout.alignment: Qt.AlignHCenter
-                        width: 76; height: 76
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 22
-                            color: app.surface2
-                            border.color: app.border
-                        }
-                        Grid {
-                            anchors.centerIn: parent
-                            columns: 2
-                            spacing: 6
-                            Repeater {
-                                id: heroMark
-                                model: 4
-                                Rectangle {
-                                    property bool lit: true
-                                    width: 16; height: 16; radius: 5
-                                    color: app.ink
-                                    scale: lit ? 1 : 0.65
-                                    opacity: lit ? 1 : 0.25
-                                    Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack } }
-                                    Behavior on opacity { NumberAnimation { duration: 300 } }
-                                }
+                // DeloOS 4-square monogram
+                Item {
+                    Layout.alignment: Qt.AlignHCenter
+                    width: 68; height: 68
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 20
+                        color: app.surface
+                        border.color: app.border
+                        border.width: 1
+                    }
+                    Grid {
+                        anchors.centerIn: parent
+                        columns: 2
+                        spacing: 6
+                        Repeater {
+                            model: 4
+                            Rectangle {
+                                width: 15; height: 15; radius: 4
+                                color: app.ink
                             }
                         }
                     }
+                }
 
+                ColumnLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: 6
                     Label2 {
+                        Layout.alignment: Qt.AlignHCenter
+                        horizontalAlignment: Text.AlignHCenter
                         text: app.t("أهلًا بك في DeloOS", "Welcome to DeloOS")
-                        size: 34; weight: Font.Bold
-                        horizontalAlignment: Text.AlignHCenter
-                        Layout.alignment: Qt.AlignHCenter
+                        size: 32; weight: Font.Bold
                     }
                     Label2 {
-                        text: app.t("نظام مبني على Arch Linux بواجهة DeloWay — عربي وجاهز من أول إقلاع مع لقطات النظام التلقائية وتحديثات سلسة.",
-                                    "An Arch-based system featuring the DeloWay desktop — Arabic-ready from first boot with automatic snapshots and seamless updates.")
-                        color: app.ink2; size: 14; wrap: true
+                        Layout.alignment: Qt.AlignHCenter
                         horizontalAlignment: Text.AlignHCenter
+                        text: app.t("بسيط. سريع. متقن.", "Simple. Fast. Refined.")
+                        size: 14; color: app.ink3
+                    }
+                }
+
+                // Language choice cards
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 8
+                    spacing: 12
+                    BigChoice {
                         Layout.fillWidth: true
+                        title: "العربية"
+                        subtitle: "Arabic (RTL)"
+                        active: app.lang === "ar"
+                        onClicked: app.lang = "ar"
+                        implicitHeight: 72
                     }
-
-                    // Hardware pills
-                    RowLayout {
-                        Layout.alignment: Qt.AlignHCenter
-                        spacing: 8
-                        Pill { text: app.opts.uefi ? "UEFI" : "BIOS" }
-                        Pill { text: app.t("الرسوميات: ", "GPU: ") + app.gpuShort(app.opts.gpu) }
-                        Pill { text: app.t("النسخة الحية", "Live ISO") }
+                    BigChoice {
+                        Layout.fillWidth: true
+                        title: "English"
+                        subtitle: "الإنجليزية (LTR)"
+                        active: app.lang === "en"
+                        onClicked: app.lang = "en"
+                        implicitHeight: 72
                     }
+                }
 
-                    // Live warning card
-                    Rectangle {
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: 8
+                    spacing: 12
+                    Btn {
+                        primary: true
+                        text: app.t("تثبيت DeloOS", "Install DeloOS")
+                        onClicked: { app.welcome = false; app.step = 0; }
+                    }
+                    Btn {
                         visible: app.live
-                        Layout.fillWidth: true
-                        implicitHeight: liveNote.implicitHeight + 20
-                        radius: 14
-                        color: app.surface2
-                        border.color: app.border
-                        Label2 {
-                            id: liveNote
-                            anchors.fill: parent
-                            anchors.margins: 10
-                            text: app.t("أنت الآن في وضع التجربة: النظام يعمل من الذاكرة ولم يُثبَّت بعد، وأي تغيير يُفقد عند إعادة التشغيل.",
-                                        "You are running the live session from memory. Nothing is installed yet and changes are lost on restart.")
-                            color: app.ink2; size: 12; wrap: true
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-                    }
-
-                    // Language choice cards
-                    RowLayout {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.topMargin: 4
-                        spacing: 12
-                        BigChoice { title: "العربية"; subtitle: "Arabic (RTL)"; active: app.lang === "ar"; onClicked: app.lang = "ar"; implicitWidth: 196; implicitHeight: 72 }
-                        BigChoice { title: "English"; subtitle: "الإنجليزية (LTR)"; active: app.lang === "en"; onClicked: app.lang = "en"; implicitWidth: 196; implicitHeight: 72 }
-                    }
-
-                    RowLayout {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.topMargin: 8
-                        spacing: 12
-                        Btn {
-                            primary: true
-                            text: app.t("بدء تثبيت DeloOS", "Install DeloOS")
-                            onClicked: { app.welcome = false; app.step = 1; }
-                        }
-                        Btn {
-                            visible: app.live
-                            text: app.t("تجربة بدون تثبيت", "Try without installing")
-                            onClicked: Qt.quit()
-                        }
+                        text: app.t("جرّب النظام", "Try DeloOS")
+                        onClicked: Qt.quit()
                     }
                 }
             }
@@ -438,10 +424,10 @@ ShellRoot {
                 // ── Navigation Rail ─────────────────────────────────────
                 Rectangle {
                     Layout.fillHeight: true
-                    Layout.preferredWidth: 258
+                    Layout.preferredWidth: 248
                     color: app.railBg
 
-                    // Vertical hairline divider on reading-end edge
+                    // Hairline divider on reading-end edge
                     Rectangle {
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
@@ -458,10 +444,10 @@ ShellRoot {
                         // Brand header
                         RowLayout {
                             spacing: 10
-                            Layout.bottomMargin: 16
+                            Layout.bottomMargin: 20
                             Rectangle {
-                                width: 32; height: 32; radius: 9
-                                color: app.surface2
+                                width: 30; height: 30; radius: 8
+                                color: app.surface
                                 border.color: app.border
                                 Grid {
                                     anchors.centerIn: parent
@@ -475,71 +461,78 @@ ShellRoot {
                             }
                             ColumnLayout {
                                 spacing: 0
-                                Label2 { text: "DeloOS"; size: 18; weight: Font.Bold }
-                                Label2 { text: app.t("مثبّت النظام", "System Installer"); size: 11; color: app.ink3 }
+                                Label2 { text: "DeloOS"; size: 17; weight: Font.Bold }
+                                Label2 { text: app.t("الإعداد", "Setup"); size: 11; color: app.ink3 }
                             }
                         }
 
-                        // Interactive Timeline
+                        // Step timeline
                         Repeater {
                             model: app.steps
                             delegate: Item {
                                 required property var modelData
                                 required property int index
                                 Layout.fillWidth: true
-                                implicitHeight: 42
+                                implicitHeight: 40
                                 readonly property bool done: index < app.step
                                 readonly property bool current: index === app.step
-                                readonly property bool clickable: done && app.step < 6
+                                readonly property bool clickable: done && app.step < 5
 
-                                // Soft pill background for current step
                                 Rectangle {
                                     anchors.fill: parent
                                     anchors.topMargin: 2
                                     anchors.bottomMargin: 2
-                                    radius: 11
+                                    radius: 10
                                     color: parent.current ? app.surface2 : (stepMa.containsMouse && parent.clickable ? app.surfaceHover : "transparent")
                                     border.color: parent.current ? app.border : "transparent"
                                     Behavior on color { ColorAnimation { duration: app.fast } }
                                 }
 
-                                // Connector line
+                                // Vertical connector line
                                 Rectangle {
                                     visible: index < app.steps.length - 1
-                                    x: 20; y: 31; width: 2; height: 22
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 19
+                                    y: 29
+                                    width: 1.5
+                                    height: 22
                                     color: parent.done ? app.ink : app.border
                                     Behavior on color { ColorAnimation { duration: app.base } }
                                 }
 
-                                // Node circle
-                                Rectangle {
-                                    x: 12; y: 12; width: 18; height: 18; radius: 9
-                                    color: parent.done ? app.ink : (parent.current ? app.bg : "transparent")
-                                    border.color: parent.done || parent.current ? app.ink : app.ink3
-                                    border.width: parent.current ? 2 : 1.5
-                                    scale: parent.current ? 1.08 : 1
-                                    Behavior on color { ColorAnimation { duration: app.base } }
-                                    Behavior on scale { NumberAnimation { duration: app.base; easing.type: Easing.OutBack } }
-                                    Rectangle {
-                                        anchors.centerIn: parent
-                                        width: 6; height: 6; radius: 3
-                                        color: app.ink
-                                        visible: parent.parent.current
-                                    }
-                                    Label2 {
-                                        anchors.centerIn: parent
-                                        visible: parent.parent.done
-                                        text: "✓"; size: 10; weight: Font.Bold; color: app.onInk
-                                    }
-                                }
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 11
+                                    anchors.rightMargin: 11
+                                    spacing: 12
 
-                                Label2 {
-                                    x: 40; y: 10
-                                    text: modelData
-                                    size: 13
-                                    color: parent.current ? app.ink : (parent.done ? app.ink2 : app.ink3)
-                                    weight: parent.current ? Font.DemiBold : Font.Normal
-                                    Behavior on color { ColorAnimation { duration: app.base } }
+                                    Rectangle {
+                                        width: 18; height: 18; radius: 9
+                                        color: parent.parent.done ? app.ink : (parent.parent.current ? app.bg : "transparent")
+                                        border.color: parent.parent.done || parent.parent.current ? app.ink : app.ink3
+                                        border.width: parent.parent.current ? 2 : 1.5
+                                        Behavior on color { ColorAnimation { duration: app.base } }
+                                        Rectangle {
+                                            anchors.centerIn: parent
+                                            width: 5; height: 5; radius: 2.5
+                                            color: app.ink
+                                            visible: parent.parent.parent.current
+                                        }
+                                        Label2 {
+                                            anchors.centerIn: parent
+                                            visible: parent.parent.parent.done
+                                            text: "✓"; size: 10; weight: Font.Bold; color: app.onInk
+                                        }
+                                    }
+
+                                    Label2 {
+                                        Layout.fillWidth: true
+                                        text: modelData
+                                        size: 13
+                                        color: parent.parent.current ? app.ink : (parent.parent.done ? app.ink2 : app.ink3)
+                                        weight: parent.parent.current ? Font.DemiBold : Font.Normal
+                                        Behavior on color { ColorAnimation { duration: app.base } }
+                                    }
                                 }
 
                                 MouseArea {
@@ -555,35 +548,7 @@ ShellRoot {
 
                         Item { Layout.fillHeight: true }
 
-                        // Hardware info card
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: hwCol.implicitHeight + 18
-                            radius: 12
-                            color: app.surface
-                            border.color: app.border
-                            ColumnLayout {
-                                id: hwCol
-                                anchors.fill: parent
-                                anchors.margins: 9
-                                spacing: 4
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Label2 { text: app.t("الوضع", "Firmware"); size: 11; color: app.ink3 }
-                                    Item { Layout.fillWidth: true }
-                                    Label2 { text: app.opts.uefi ? "UEFI" : "BIOS"; size: 11; weight: Font.DemiBold }
-                                }
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Label2 { text: app.t("الرسوميات", "Graphics"); size: 11; color: app.ink3 }
-                                    Item { Layout.fillWidth: true }
-                                    Label2 { text: app.gpuShort(app.opts.gpu); size: 11; weight: Font.DemiBold }
-                                }
-                            }
-                        }
-
-                        // Segmented theme switcher
-                        Label2 { text: app.t("المظهر", "Appearance"); color: app.ink3; size: 11; Layout.topMargin: 8 }
+                        // Compact language toggle pill
                         Rectangle {
                             Layout.fillWidth: true
                             height: 36
@@ -595,28 +560,28 @@ ShellRoot {
                                 anchors.margins: 3
                                 spacing: 3
                                 Repeater {
-                                    model: [["dark", "داكن", "Dark"], ["light", "فاتح", "Light"], ["glass", "زجاجي", "Glass"]]
+                                    model: [["ar", "العربية"], ["en", "English"]]
                                     delegate: Rectangle {
                                         required property var modelData
-                                        readonly property bool active: app.theme === modelData[0]
+                                        readonly property bool active: app.lang === modelData[0]
                                         Layout.fillWidth: true
                                         Layout.fillHeight: true
                                         radius: 7
-                                        color: active ? app.ink : (thMa.containsMouse ? app.surface2 : "transparent")
+                                        color: active ? app.ink : (lgMa.containsMouse ? app.surface2 : "transparent")
                                         Behavior on color { ColorAnimation { duration: app.fast } }
                                         Label2 {
                                             anchors.centerIn: parent
-                                            text: app.t(modelData[1], modelData[2])
-                                            size: 11
+                                            text: modelData[1]
+                                            size: 12
                                             weight: parent.active ? Font.DemiBold : Font.Normal
                                             color: parent.active ? app.onInk : app.ink2
                                         }
                                         MouseArea {
-                                            id: thMa
+                                            id: lgMa
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: app.theme = modelData[0]
+                                            onClicked: app.lang = modelData[0]
                                         }
                                     }
                                 }
@@ -625,98 +590,111 @@ ShellRoot {
                     }
                 }
 
-                // ── Active Page Area ────────────────────────────────────
-                ColumnLayout {
+                // ── Centered Active Page Area ───────────────────────────
+                Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.leftMargin: 38
-                    Layout.rightMargin: 38
-                    Layout.topMargin: 30
-                    Layout.bottomMargin: 24
-                    spacing: 16
 
-                    // Page Header
                     ColumnLayout {
-                        id: header
-                        Layout.fillWidth: true
-                        spacing: 4
-                        RowLayout {
-                            visible: app.step < 7
-                            spacing: 8
-                            Pill { text: app.t("الخطوة ", "Step ") + (app.step + 1) + " / 7" }
-                            Item { Layout.fillWidth: true }
-                        }
-                        Label2 { text: app.steps[app.step]; size: 28; weight: Font.Bold }
-                        Label2 { text: app.subtitles[app.step][0]; size: 13; color: app.ink2; visible: text.length > 0 }
-                    }
+                        anchors.fill: parent
+                        anchors.leftMargin: 36
+                        anchors.rightMargin: 36
+                        anchors.topMargin: 30
+                        anchors.bottomMargin: 24
+                        spacing: 0
 
-                    // Page Stack
-                    StackLayout {
-                        id: pages
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        Layout.topMargin: 4
-                        currentIndex: app.step
-                        onCurrentIndexChanged: pageIn.restart()
-                        transform: Translate { id: pageShift }
-                        ParallelAnimation {
-                            id: pageIn
-                            NumberAnimation { target: pages; property: "opacity"; from: 0; to: 1; duration: app.slow; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: pageShift; property: "x"; from: app.rtl ? -24 : 24; to: 0; duration: app.slow; easing.type: Easing.OutCubic }
-                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.maximumWidth: 760
+                            Layout.alignment: Qt.AlignHCenter
+                            spacing: 16
 
-                        PageLanguage {}
-                        PageKeyboard {}
-                        PageNetwork {}
-                        PageDisk {}
-                        PageUser {}
-                        PageSummary {}
-                        PageInstall {}
-                        PageDone {}
-                    }
-
-                    // Bottom Action Bar
-                    Rectangle {
-                        Layout.fillWidth: true
-                        height: 60
-                        radius: 16
-                        visible: app.step < 6
-                        color: app.surface
-                        border.color: app.border
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 14
-                            spacing: 12
-
-                            Btn {
-                                visible: app.step > 0
-                                text: app.t("رجوع", "Back")
-                                onClicked: app.step--
+                            // Page Header
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                Pill {
+                                    visible: app.step < 5
+                                    text: app.t("الخطوة ", "Step ") + (app.step + 1) + " / 5"
+                                }
+                                Label2 { text: app.steps[app.step]; size: 26; weight: Font.Bold }
+                                Label2 {
+                                    text: app.subtitles[app.step]
+                                    size: 13; color: app.ink3
+                                    visible: text.length > 0
+                                }
                             }
-                            Item { Layout.fillWidth: true }
-                            Label2 {
-                                visible: app.step === 5 && app.planError.length > 0
-                                text: app.errorText(app.planError)
-                                color: app.danger
-                                size: 12
-                                weight: Font.Medium
+
+                            // Page Stack
+                            StackLayout {
+                                id: pages
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.topMargin: 2
+                                currentIndex: app.step
+                                onCurrentIndexChanged: pageIn.restart()
+                                transform: Translate { id: pageShift }
+                                ParallelAnimation {
+                                    id: pageIn
+                                    NumberAnimation { target: pages; property: "opacity"; from: 0; to: 1; duration: app.slow; easing.type: Easing.OutCubic }
+                                    NumberAnimation { target: pageShift; property: "x"; from: app.rtl ? -18 : 18; to: 0; duration: app.slow; easing.type: Easing.OutCubic }
+                                }
+
+                                PageKeyboard {}
+                                PageNetwork {}
+                                PageDisk {}
+                                PageAccount {}
+                                PageSummary {}
+                                PageInstall {}
+                                PageDone {}
                             }
-                            Label2 {
-                                visible: app.step !== 5 && !app.canContinue()
-                                text: app.blockedReason()
-                                color: app.ink3
-                                size: 12
-                            }
-                            Btn {
-                                primary: true
-                                danger: app.step === 5
-                                enabled: app.canContinue()
-                                text: app.step === 5 ? app.t("ثبّت الآن", "Install now") : app.t("التالي", "Next")
-                                onClicked: {
-                                    if (app.step === 5) app.install();
-                                    else { app.step++; if (app.step === 5) app.makePlan(); }
+
+                            // Bottom Action Bar
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 60
+                                radius: 14
+                                visible: app.step < 5
+                                color: app.surface
+                                border.color: app.border
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 14
+                                    anchors.rightMargin: 14
+                                    spacing: 12
+
+                                    Btn {
+                                        text: app.t("رجوع", "Back")
+                                        onClicked: {
+                                            if (app.step === 0) app.welcome = true;
+                                            else app.step--;
+                                        }
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                    Label2 {
+                                        visible: app.step === 4 && app.planError.length > 0
+                                        text: app.errorText(app.planError)
+                                        color: app.danger
+                                        size: 12
+                                        weight: Font.Medium
+                                    }
+                                    Label2 {
+                                        visible: app.step !== 4 && !app.canContinue()
+                                        text: app.blockedReason()
+                                        color: app.ink3
+                                        size: 12
+                                    }
+                                    Btn {
+                                        primary: true
+                                        enabled: app.canContinue()
+                                        text: app.step === 4 ? app.t("ثبّت الآن", "Install now") : app.t("التالي", "Next")
+                                        onClicked: {
+                                            if (app.step === 4) app.install();
+                                            else { app.step++; if (app.step === 4) app.makePlan(); }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -726,85 +704,20 @@ ShellRoot {
         }
     }
 
-    function blockedReason() {
-        switch (app.step) {
-        case 2: return t("التثبيت يحتاج اتصالًا بالإنترنت", "Connect to the internet to continue");
-        case 3:
-            if (!app.device) return t("اضغط على القرص لتحديده", "Select a disk to continue");
-            if (app.diskMode === "alongside" && app.freeRegion === null) return t("اختر المساحة الفارغة", "Pick a free space");
-            if (app.encrypt) return t("كلمة مرور التشفير 8 أحرف على الأقل", "Encryption password needs 8+ chars");
-            return "";
-        case 4:
-            if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(app.userName)) return t("اسم المستخدم: أحرف إنجليزية صغيرة وأرقام", "Username: lowercase Latin letters & digits");
-            if (app.password.length < 4) return t("كلمة المرور 4 أحرف على الأقل", "Password needs 4+ chars");
-            if (app.password !== app.password2) return t("كلمتا المرور غير متطابقتين", "Passwords do not match");
-            return t("اكتب اسم الجهاز", "Enter a computer name");
-        }
-        return "";
-    }
-
-    function canContinue() {
-        switch (app.step) {
-        case 2: return app.online;
-        case 3:
-            if (!app.device) return false;
-            if (app.diskMode === "alongside") return app.freeRegion !== null;
-            if (app.encrypt) return app.encPassword.length >= 8;
-            return true;
-        case 4: return /^[a-z_][a-z0-9_-]{0,31}$/.test(app.userName) && app.password.length >= 4
-                       && app.password === app.password2 && app.hostname.length > 0;
-        case 5: return app.plan !== null;
-        default: return true;
-        }
-    }
-
     // ── Pages ───────────────────────────────────────────────────────────
-    component PageLanguage: ColumnLayout {
-        spacing: 16
-        Card {
-            Layout.fillWidth: true
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 14
-                Label2 { text: app.t("لغة الواجهة والنظام", "Interface & system language"); size: 14; weight: Font.DemiBold }
-                Label2 {
-                    text: app.t("تُفعَّل اللغة العربية والإنجليزية معاً في النظام، ويمكنك التبديل بينهما لاحقاً من الإعدادات.",
-                                "Both Arabic and English locales are generated. You can switch later from Settings.")
-                    color: app.ink3; size: 12; wrap: true; Layout.fillWidth: true
-                }
-                RowLayout {
-                    spacing: 14
-                    Layout.topMargin: 4
-                    BigChoice {
-                        title: "العربية"
-                        subtitle: app.t("واجهة من اليمين إلى اليسار مع خط Cairo", "Right-to-left interface with Cairo font")
-                        active: app.lang === "ar"
-                        onClicked: app.lang = "ar"
-                        implicitWidth: 280; implicitHeight: 96
-                    }
-                    BigChoice {
-                        title: "English"
-                        subtitle: app.t("واجهة من اليسار إلى اليمين", "Left-to-right interface")
-                        active: app.lang === "en"
-                        onClicked: app.lang = "en"
-                        implicitWidth: 280; implicitHeight: 96
-                    }
-                }
-            }
-        }
-        Item { Layout.fillHeight: true }
-    }
-
     component PageKeyboard: ColumnLayout {
         spacing: 14
+
         Card {
             Layout.fillWidth: true
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Label2 { text: app.t("لوحات المفاتيح (Alt+Shift للتبديل بينها)", "Keyboard layouts (Alt+Shift toggles)"); size: 14; weight: Font.DemiBold }
+                Label2 { text: app.t("لوحات المفاتيح", "Keyboard layouts"); size: 14; weight: Font.DemiBold }
+                Label2 { text: app.t("استخدم Alt+Shift للتبديل بينها", "Press Alt+Shift to switch layouts"); size: 12; color: app.ink3 }
                 Flow {
                     Layout.fillWidth: true
+                    Layout.topMargin: 2
                     spacing: 8
                     Repeater {
                         model: app.opts.keyboards
@@ -835,7 +748,7 @@ ShellRoot {
                     Layout.fillWidth: true
                     Label2 { text: app.t("المنطقة الزمنية", "Time zone"); size: 14; weight: Font.DemiBold }
                     Item { Layout.fillWidth: true }
-                    Pill { text: app.timezone; active: true }
+                    Pill { text: app.timezone; active: true; LayoutMirroring.enabled: false }
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -843,7 +756,7 @@ ShellRoot {
                     Field {
                         id: tzSearch
                         Layout.fillWidth: true
-                        placeholder: app.t("ابحث: Riyadh، Dubai، Cairo، London…", "Search: Riyadh, Dubai, Cairo, London…")
+                        placeholder: app.t("ابحث باسم المدينة: Riyadh، Cairo، London…", "Search city: Riyadh, Cairo, London…")
                     }
                     Btn {
                         visible: tzSearch.text.length > 0
@@ -855,7 +768,7 @@ ShellRoot {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 12
+                    radius: 10
                     color: app.bg
                     border.color: app.border
                     clip: true
@@ -863,12 +776,13 @@ ShellRoot {
                         anchors.fill: parent
                         anchors.margins: 6
                         clip: true
-                        model: app.opts.timezones.filter(z => !tzSearch.text || z.toLowerCase().includes(tzSearch.text.toLowerCase())).slice(0, 200)
+                        model: app.visibleTimezones(tzSearch.text)
                         delegate: Row2 {
                             required property var modelData
                             width: ListView.view.width
                             title: modelData
                             active: app.timezone === modelData
+                            ltrText: true
                             onClicked: app.timezone = modelData
                         }
                     }
@@ -879,23 +793,25 @@ ShellRoot {
 
     component PageNetwork: ColumnLayout {
         spacing: 14
+
         Card {
             Layout.fillWidth: true
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 16
                 Rectangle {
-                    width: 48; height: 48; radius: 24
-                    color: app.online ? Qt.alpha(app.okColor, 0.14) : Qt.alpha(app.warn, 0.14)
-                    border.color: app.online ? Qt.alpha(app.okColor, 0.35) : Qt.alpha(app.warn, 0.35)
+                    width: 44; height: 44; radius: 22
+                    color: app.surface2
+                    border.color: app.online ? app.ink : app.borderStrong
+                    border.width: 1
                     Rectangle {
                         anchors.centerIn: parent
-                        width: 12; height: 12; radius: 6
-                        color: app.online ? app.okColor : app.warn
+                        width: 10; height: 10; radius: 5
+                        color: app.online ? app.ink : app.ink3
                         SequentialAnimation on opacity {
                             running: !app.online
                             loops: Animation.Infinite
-                            NumberAnimation { to: 0.3; duration: 700 }
+                            NumberAnimation { to: 0.35; duration: 700 }
                             NumberAnimation { to: 1.0; duration: 700 }
                         }
                     }
@@ -904,17 +820,14 @@ ShellRoot {
                     Layout.fillWidth: true
                     spacing: 3
                     Label2 {
-                        text: app.online ? app.t("متصل بالإنترنت وجاهز للتثبيت", "Connected and ready to install")
+                        text: app.online ? app.t("متصل بالإنترنت", "Connected")
                                          : app.t("غير متصل بالإنترنت", "No internet connection")
                         size: 16; weight: Font.Bold
-                        color: app.online ? app.ink : app.ink
                     }
                     Label2 {
                         text: app.online
-                              ? app.t("سيُنزّل المثبّت أحدث حزم Arch و DeloOS أثناء التثبيت.",
-                                      "The installer will download the latest Arch and DeloOS packages.")
-                              : app.t("اتصل بشبكة Wi-Fi من الإعدادات السريعة أو وصل كابل إيثرنت.",
-                                      "Connect to Wi-Fi from Quick Settings or plug in an Ethernet cable.")
+                              ? app.t("جاهز للمتابعة وتنزيل النظام.", "Ready to continue and download the system.")
+                              : app.t("اتصل بشبكة Wi-Fi أو وصل كابل الشبكة.", "Connect to Wi-Fi or plug in an Ethernet cable.")
                         color: app.ink3; size: 12; wrap: true; Layout.fillWidth: true
                     }
                 }
@@ -931,7 +844,7 @@ ShellRoot {
             spacing: 10
             Btn {
                 primary: true
-                text: app.t("فتح إعدادات الشبكة (Wi-Fi)", "Open Wi-Fi settings")
+                text: app.t("فتح إعدادات الشبكة", "Open Wi-Fi settings")
                 onClicked: Quickshell.execDetached(["qs", "-p", "/usr/share/deloway/shell", "ipc", "call", "deloway", "openQuickSettings", "wifi"])
             }
         }
@@ -954,39 +867,39 @@ ShellRoot {
                 BigChoice {
                     Layout.fillWidth: true
                     title: app.t("مسح القرص بالكامل", "Erase entire disk")
-                    subtitle: app.t("الأسهل: DeloOS مع Btrfs واللقطات", "Easiest: DeloOS with Btrfs snapshots")
+                    subtitle: app.t("تثبيت نظيف وتلقائي", "Clean automatic install")
                     active: app.diskMode === "erase"
                     onClicked: { app.diskMode = "erase"; app.freeRegion = null; }
-                    implicitHeight: 84
+                    implicitHeight: 82
                 }
                 BigChoice {
                     Layout.fillWidth: true
                     title: app.t("بجانب نظام آخر", "Install alongside")
-                    subtitle: app.t("في مساحة فارغة دون لمس Windows", "In free space; Windows untouched")
+                    subtitle: app.t("في مساحة فارغة دون لمس الباقي", "In free space, keeps other systems")
                     active: app.diskMode === "alongside"
                     onClicked: app.diskMode = "alongside"
-                    implicitHeight: 84
+                    implicitHeight: 82
                 }
                 BigChoice {
                     Layout.fillWidth: true
-                    title: app.t("يدوي (متقدم)", "Manual (advanced)")
+                    title: app.t("يدوي", "Manual")
                     subtitle: app.t("تحكم كامل بالأقسام", "Full partition control")
                     active: app.diskMode === "manual"
                     onClicked: { app.diskMode = "manual"; app.freeRegion = null; }
-                    implicitHeight: 84
+                    implicitHeight: 82
                 }
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: 2
+                Layout.topMargin: 4
                 Label2 { text: app.t("اختر القرص", "Select disk"); size: 13; weight: Font.DemiBold; color: app.ink2 }
                 Item { Layout.fillWidth: true }
                 Row {
-                    spacing: 10
-                    Row { spacing: 4; Rectangle { width: 8; height: 8; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: Qt.alpha(app.ink, 0.55) } Label2 { text: "Windows"; size: 11; color: app.ink3 } }
-                    Row { spacing: 4; Rectangle { width: 8; height: 8; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: Qt.alpha(app.ink, 0.32) } Label2 { text: "Linux"; size: 11; color: app.ink3 } }
-                    Row { spacing: 4; Rectangle { width: 8; height: 8; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: Qt.alpha(app.ink, 0.14) } Label2 { text: app.t("أخرى", "Other"); size: 11; color: app.ink3 } }
+                    spacing: 12
+                    Row { spacing: 5; Rectangle { width: 8; height: 8; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: Qt.rgba(1, 1, 1, 0.55) } Label2 { text: "Windows"; size: 11; color: app.ink3 } }
+                    Row { spacing: 5; Rectangle { width: 8; height: 8; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: Qt.rgba(1, 1, 1, 0.30) } Label2 { text: "Linux"; size: 11; color: app.ink3 } }
+                    Row { spacing: 5; Rectangle { width: 8; height: 8; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: Qt.rgba(1, 1, 1, 0.14) } Label2 { text: app.t("أخرى", "Other"); size: 11; color: app.ink3 } }
                 }
             }
 
@@ -1001,20 +914,20 @@ ShellRoot {
                 }
             }
 
-            // Erase warning banner
+            // Erase warning banner (only when erasing an existing OS)
             Rectangle {
                 visible: app.diskMode === "erase" && app.selectedDisk && app.selectedDisk.systems.length > 0
                 Layout.fillWidth: true
                 implicitHeight: eraseWarn.implicitHeight + 20
                 radius: 12
-                color: Qt.alpha(app.danger, 0.12)
-                border.color: Qt.alpha(app.danger, 0.40)
+                color: Qt.alpha(app.danger, 0.10)
+                border.color: Qt.alpha(app.danger, 0.35)
                 Label2 {
                     id: eraseWarn
                     anchors.fill: parent
                     anchors.margins: 10
-                    text: app.t("⚠ تحذير: سيُمسح كل ما على هذا القرص نهائياً، بما في ذلك: ",
-                                "⚠ Warning: everything on this disk will be erased permanently, including: ")
+                    text: app.t("تنبيه: سيُمسح كل ما على هذا القرص نهائيًا، بما في ذلك: ",
+                                "Warning: everything on this disk will be erased permanently, including: ")
                           + (app.selectedDisk ? app.selectedDisk.systems.join("، ") : "")
                     color: app.danger
                     weight: Font.DemiBold
@@ -1032,8 +945,8 @@ ShellRoot {
                     spacing: 8
                     Label2 {
                         text: app.selectedDisk && app.selectedDisk.free.length === 0
-                              ? app.t("لا توجد مساحة فارغة. صغّر قسم Windows من إدارة الأقراص (25 جيجا على الأقل) أولاً.",
-                                      "No free space found. Shrink a partition from Disk Management (25 GB+) first.")
+                              ? app.t("لا توجد مساحة فارغة. صغّر قسمًا من إدارة الأقراص (25 جيجا على الأقل) أولًا.",
+                                      "No free space found. Shrink a partition (25 GB+) first.")
                               : app.t("اختر المساحة الفارغة:", "Choose free space:")
                         color: app.ink2; size: 12; wrap: true; Layout.fillWidth: true
                     }
@@ -1105,7 +1018,7 @@ ShellRoot {
                 readonly property var row: app.manualParts[index]
                 Layout.fillWidth: true
                 spacing: 8
-                Label2 { text: row.action === "create" ? app.t("جديد", "New") : row.path; weight: Font.Medium; Layout.preferredWidth: 124 }
+                Label2 { text: row.action === "create" ? app.t("جديد", "New") : row.path; weight: Font.Medium; Layout.preferredWidth: 124; LayoutMirroring.enabled: false }
                 Label2 { text: app.gib(row.size); color: app.ink3; Layout.preferredWidth: 72 }
                 Repeater {
                     model: row.action === "create" ? ["create"] : ["keep", "format", "delete"]
@@ -1152,16 +1065,15 @@ ShellRoot {
         app.manualParts = rows;
     }
 
-    component PageUser: ColumnLayout {
+    component PageAccount: ColumnLayout {
         spacing: 12
         Card {
             Layout.fillWidth: true
-            Layout.maximumWidth: 660
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
                 columnSpacing: 16
-                rowSpacing: 12
+                rowSpacing: 14
 
                 Label2 { text: app.t("الاسم الكامل", "Full name"); color: app.ink2; size: 13 }
                 Field {
@@ -1181,7 +1093,8 @@ ShellRoot {
                 Field {
                     Layout.fillWidth: true
                     text: app.userName
-                    placeholder: app.t("أحرف إنجليزية صغيرة (مثال: waleed)", "lowercase Latin letters (e.g. waleed)")
+                    placeholder: app.t("مثال: waleed", "e.g. waleed")
+                    ltrText: true
                     onTextChanged: {
                         const clean = text.toLowerCase().replace(/[^a-z0-9_-]/g, "");
                         if (clean !== text) text = clean;
@@ -1209,7 +1122,7 @@ ShellRoot {
                             onClicked: app.showPass = !app.showPass
                         }
                     }
-                    // Password strength meter
+                    // Monochrome password strength meter
                     RowLayout {
                         visible: app.password.length > 0
                         Layout.fillWidth: true
@@ -1220,16 +1133,16 @@ ShellRoot {
                             delegate: Rectangle {
                                 required property int index
                                 Layout.fillWidth: true
-                                height: 4
-                                radius: 2
-                                readonly property int sc: parent.score
-                                color: index < sc ? (sc <= 1 ? app.danger : (sc === 2 ? app.warn : app.okColor)) : app.surface2
-                                Behavior on color { ColorAnimation { duration: 180 } }
+                                height: 3
+                                radius: 1.5
+                                color: index < parent.score ? app.ink : app.surface2
+                                opacity: index < parent.score ? (0.45 + parent.score * 0.14) : 1
+                                Behavior on color { ColorAnimation { duration: 160 } }
                             }
                         }
                         Label2 {
                             size: 11
-                            color: parent.score <= 1 ? app.danger : (parent.score === 2 ? app.warn : app.okColor)
+                            color: app.ink3
                             text: parent.score <= 1 ? app.t("ضعيفة", "Weak")
                                 : parent.score === 2 ? app.t("متوسطة", "Fair")
                                 : parent.score === 3 ? app.t("جيدة", "Good")
@@ -1258,12 +1171,13 @@ ShellRoot {
                 Field {
                     Layout.fillWidth: true
                     text: app.hostname
+                    ltrText: true
                     onTextChanged: app.hostname = text.replace(/[^A-Za-z0-9-]/g, "")
                 }
 
                 Item { implicitWidth: 1 }
                 Chip {
-                    text: app.t("الدخول تلقائياً (شاشة القفل تطلب كلمة المرور)", "Log in automatically (lock screen still asks password)")
+                    text: app.t("الدخول تلقائيًا", "Log in automatically")
                     active: app.autologin
                     onClicked: app.autologin = !app.autologin
                 }
@@ -1271,7 +1185,7 @@ ShellRoot {
                 Label2 {
                     Layout.columnSpan: 2
                     visible: app.password2.length > 0 && app.password !== app.password2
-                    text: app.t("⚠ كلمتا المرور غير متطابقتين", "⚠ Passwords do not match")
+                    text: app.t("كلمتا المرور غير متطابقتين", "Passwords do not match")
                     color: app.danger; size: 12; weight: Font.Medium
                 }
             }
@@ -1281,6 +1195,7 @@ ShellRoot {
 
     component PageSummary: ColumnLayout {
         spacing: 12
+
         Label2 {
             Layout.fillWidth: true
             visible: app.plan === null && !app.planError
@@ -1295,7 +1210,6 @@ ShellRoot {
             columnSpacing: 12
             rowSpacing: 12
 
-            // System & Account Card
             Card {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -1311,24 +1225,21 @@ ShellRoot {
                 }
             }
 
-            // Hardware & Features Card
             Card {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    Label2 { text: app.t("العتاد والمزايا", "Hardware & Features"); size: 13; weight: Font.Bold; color: app.ink2 }
-                    SummaryItem { k: app.t("وضع الإقلاع", "Boot mode"); v: app.opts.uefi ? "UEFI (GRUB)" : "BIOS (GRUB)" }
-                    SummaryItem { k: app.t("كرت الشاشة", "Graphics"); v: app.gpuText(app.opts.gpu) }
-                    SummaryItem { k: app.t("نظام الملفات", "Filesystem"); v: "Btrfs + Snapper + grub-btrfs" }
-                    SummaryItem { k: app.t("المتصفح والملفات", "Browser & Files"); v: "Helium + Nautilus" }
+                    Label2 { text: app.t("الإعدادات", "Configuration"); size: 13; weight: Font.Bold; color: app.ink2 }
+                    SummaryItem { k: app.t("وضع الإقلاع", "Boot mode"); v: app.opts.uefi ? "UEFI" : "BIOS" }
+                    SummaryItem { k: app.t("الرسوميات", "Graphics"); v: app.gpuText(app.opts.gpu) }
+                    SummaryItem { k: app.t("نظام الملفات", "Filesystem"); v: "Btrfs + Snapper" }
                     SummaryItem { k: app.t("الدخول التلقائي", "Auto-login"); v: app.autologin ? app.t("نعم", "Yes") : app.t("لا", "No") }
                 }
             }
         }
 
-        // Disk operations card
         Card {
             visible: app.plan !== null
             Layout.fillWidth: true
@@ -1355,13 +1266,13 @@ ShellRoot {
                         Layout.fillWidth: true
                         implicitHeight: wt.implicitHeight + 16
                         radius: 10
-                        color: Qt.alpha(app.danger, 0.14)
+                        color: Qt.alpha(app.danger, 0.12)
                         border.color: Qt.alpha(app.danger, 0.35)
                         Label2 {
                             id: wt
                             anchors.fill: parent
                             anchors.margins: 8
-                            text: "⚠  " + app.t("سيُمسح نظام موجود: ", "An existing system will be erased: ") + modelData[1]
+                            text: app.t("سيُمسح نظام موجود: ", "An existing system will be erased: ") + modelData[1]
                             color: app.danger; weight: Font.Bold; size: 12; wrap: true
                         }
                     }
@@ -1374,17 +1285,17 @@ ShellRoot {
             Layout.fillWidth: true
             implicitHeight: noteT.implicitHeight + 18
             radius: 12
-            color: Qt.alpha(app.warn, 0.10)
-            border.color: Qt.alpha(app.warn, 0.30)
+            color: app.surface
+            border.color: app.borderStrong
             Label2 {
                 id: noteT
                 anchors.fill: parent
                 anchors.margins: 9
                 wrap: true
                 size: 12
-                text: app.t("بعد الضغط على «ثبّت الآن» ستبدأ التغييرات على القرص ولا يمكن إيقافها.",
+                text: app.t("بعد الضغط على «ثبّت الآن» ستبدأ التغييرات على القرص ولا يمكن التراجع عنها.",
                             "After clicking «Install now», disk changes will begin and cannot be undone.")
-                color: app.warn
+                color: app.ink2
             }
         }
         Item { Layout.fillHeight: true }
@@ -1393,33 +1304,33 @@ ShellRoot {
     function summaryText(s) {
         switch (s[0]) {
         case "erase": return t("مسح القرص ", "Erase disk ") + s[1] + t(" بالكامل وتثبيت DeloOS عليه", " completely and install DeloOS");
-        case "alongside": return t("تثبيت DeloOS في ", "Install DeloOS in ") + gib(s[2]) + t(" فارغة على ", " free on ") + s[1] + t("، بدون لمس الأقسام الأخرى", ", leaving other partitions untouched");
+        case "alongside": return t("تثبيت DeloOS في ", "Install DeloOS in ") + gib(s[2]) + t(" فارغة على ", " free on ") + s[1] + t(" دون لمس الأقسام الأخرى", ", leaving other partitions untouched");
         case "delete": return t("حذف القسم ", "Delete partition ") + s[1];
         case "format": return t("تهيئة ", "Format ") + s[1] + " (" + s[2] + ")" + (s[3] ? " → " + s[3] : "");
         case "create": return t("إنشاء قسم ", "Create partition ") + gib(s[1]) + " (" + s[2] + ")" + (s[3] ? " → " + s[3] : "");
-        case "encrypted": return t("تشفير القرص (LUKS2 — يطلب كلمة مرور عند الإقلاع)", "Encrypted disk (LUKS2 — password at boot)");
+        case "encrypted": return t("تشفير القرص (LUKS2)", "Encrypted disk (LUKS2)");
         default: return s.join(" ");
         }
     }
 
     component PageInstall: ColumnLayout {
         id: pi
-        spacing: 12
+        spacing: 14
         property bool details: false
 
         Card {
             Layout.fillWidth: true
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 12
                 RowLayout {
                     Layout.fillWidth: true
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 2
+                        spacing: 3
                         Label2 {
                             text: app.installState === "failed" ? app.t("تعذّر التثبيت", "Installation failed")
-                                                                 : app.t("جارٍ تثبيت DeloOS…", "Installing DeloOS…")
+                                                                 : app.t("جارٍ تثبيت DeloOS", "Installing DeloOS")
                             color: app.installState === "failed" ? app.danger : app.ink
                             size: 17; weight: Font.Bold
                         }
@@ -1431,48 +1342,36 @@ ShellRoot {
                     }
                     Label2 {
                         text: Math.round(app.progress * 100) + "%"
-                        size: 36; weight: Font.Light
+                        size: 32; weight: Font.DemiBold
                         color: app.installState === "failed" ? app.danger : app.ink
                     }
                 }
 
-                // Animated progress track
+                // Clean monochrome progress bar (no shimmer)
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: 8
-                    radius: 4
+                    implicitHeight: 6
+                    radius: 3
                     color: app.surface2
                     clip: true
                     Rectangle {
-                        id: fill
-                        width: parent.width * app.progress
+                        width: parent.width * Math.max(0, Math.min(1, app.progress))
                         height: parent.height
-                        radius: 4
+                        radius: 3
                         color: app.installState === "failed" ? app.danger : app.ink
-                        Behavior on width { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
-                        Rectangle {
-                            visible: app.installState === "running"
-                            width: 120; height: parent.height
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: "transparent" }
-                                GradientStop { position: 0.5; color: Qt.alpha(app.bg, 0.35) }
-                                GradientStop { position: 1; color: "transparent" }
-                            }
-                            NumberAnimation on x { from: -120; to: fill.width; duration: 1500; loops: Animation.Infinite; running: app.installState === "running" }
-                        }
+                        Behavior on width { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
                     }
                 }
             }
         }
 
-        // Stages card
+        // Stages checklist
         Card {
             visible: app.installState !== "failed"
             Layout.fillWidth: true
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 12
                 Repeater {
                     model: ["disk", "packages", "boot", "users", "finish"]
                     delegate: RowLayout {
@@ -1483,17 +1382,17 @@ ShellRoot {
                         Layout.fillWidth: true
                         spacing: 12
                         Rectangle {
-                            width: 20; height: 20; radius: 10
+                            width: 18; height: 18; radius: 9
                             color: parent.at > parent.me ? app.ink : "transparent"
-                            border.color: parent.at >= parent.me ? app.ink : app.ink3
+                            border.color: parent.at >= parent.me ? app.ink : app.borderStrong
                             border.width: 1.5
                             Behavior on color { ColorAnimation { duration: app.base } }
                             Label2 { anchors.centerIn: parent; visible: parent.parent.at > parent.parent.me; text: "✓"; size: 10; weight: Font.Bold; color: app.onInk }
                             SequentialAnimation on opacity {
                                 running: parent.at === parent.me
                                 loops: Animation.Infinite
-                                NumberAnimation { to: 0.35; duration: 650 }
-                                NumberAnimation { to: 1; duration: 650 }
+                                NumberAnimation { to: 0.4; duration: 650 }
+                                NumberAnimation { to: 1.0; duration: 650 }
                             }
                         }
                         Label2 {
@@ -1515,7 +1414,7 @@ ShellRoot {
             implicitHeight: failCol.implicitHeight + 24
             radius: 14
             color: Qt.alpha(app.danger, 0.10)
-            border.color: Qt.alpha(app.danger, 0.38)
+            border.color: Qt.alpha(app.danger, 0.35)
             ColumnLayout {
                 id: failCol
                 anchors.fill: parent
@@ -1543,7 +1442,7 @@ ShellRoot {
                 visible: app.installState === "failed"
                 primary: true
                 text: app.t("رجوع للملخص", "Back to summary")
-                onClicked: { app.installState = ""; app.step = 5; }
+                onClicked: { app.installState = ""; app.step = 4; }
             }
         }
 
@@ -1573,37 +1472,28 @@ ShellRoot {
             anchors.verticalCenterOffset: -20
             spacing: 18
 
-            Item {
+            Rectangle {
                 Layout.alignment: Qt.AlignHCenter
-                width: 118; height: 118
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 59
-                    color: Qt.alpha(app.okColor, 0.14)
-                    border.color: Qt.alpha(app.okColor, 0.35)
-                }
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 86; height: 86; radius: 43
-                    color: app.ink
-                    scale: app.step === 7 ? 1 : 0.4
-                    opacity: app.step === 7 ? 1 : 0
-                    Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutBack } }
-                    Behavior on opacity { NumberAnimation { duration: app.base } }
-                    Label2 { anchors.centerIn: parent; text: "✓"; size: 42; weight: Font.Bold; color: app.onInk }
-                }
+                width: 76; height: 76; radius: 38
+                color: app.ink
+                scale: app.step === 6 ? 1 : 0.6
+                opacity: app.step === 6 ? 1 : 0
+                Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack } }
+                Behavior on opacity { NumberAnimation { duration: app.base } }
+                Label2 { anchors.centerIn: parent; text: "✓"; size: 34; weight: Font.Bold; color: app.onInk }
             }
+
             Label2 {
                 Layout.alignment: Qt.AlignHCenter
-                text: app.t("تم تثبيت DeloOS بنجاح", "DeloOS is ready")
-                size: 32; weight: Font.Bold
-            }
-            Label2 {
-                Layout.alignment: Qt.AlignHCenter
-                text: app.t("أزِل قرص التثبيت ثم أعد التشغيل. عند أول دخول سيكتمل إعداد مظهرك وتطبيقاتك تلقائياً.",
-                            "Remove the installation medium and restart. You will finish setting up your look and apps on first boot.")
-                color: app.ink2; size: 14
                 horizontalAlignment: Text.AlignHCenter
+                text: app.t("اكتمل التثبيت", "Installation complete")
+                size: 28; weight: Font.Bold
+            }
+            Label2 {
+                Layout.alignment: Qt.AlignHCenter
+                horizontalAlignment: Text.AlignHCenter
+                text: app.t("أزل الفلاش ثم أعد تشغيل الجهاز.", "Remove the USB drive and restart your computer.")
+                color: app.ink3; size: 14
             }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
@@ -1615,7 +1505,7 @@ ShellRoot {
                     onClicked: Quickshell.execDetached(["systemctl", "reboot"])
                 }
                 Btn {
-                    text: app.t("إغلاق المثبّت", "Close installer")
+                    text: app.t("إغلاق", "Close")
                     onClicked: Qt.quit()
                 }
             }
@@ -1626,7 +1516,7 @@ ShellRoot {
     component Card: Rectangle {
         default property alias content: cardInner.data
         implicitHeight: cardInner.implicitHeight + 32
-        radius: 16
+        radius: 14
         color: app.surface
         border.color: app.border
         border.width: 1
@@ -1653,10 +1543,17 @@ ShellRoot {
         implicitWidth: ptxt.implicitWidth + 18
         implicitHeight: 24
         radius: 12
-        color: active ? Qt.alpha(app.ink, 0.14) : app.surface2
+        color: active ? app.surface2 : app.surface
         border.color: active ? app.borderStrong : app.border
         border.width: 1
-        Label2 { id: ptxt; anchors.centerIn: parent; text: parent.text; size: 11; weight: parent.active ? Font.DemiBold : Font.Normal; color: parent.active ? app.ink : app.ink2 }
+        Label2 {
+            id: ptxt
+            anchors.centerIn: parent
+            text: parent.text
+            size: 11
+            weight: parent.active ? Font.DemiBold : Font.Normal
+            color: parent.active ? app.ink : app.ink2
+        }
     }
 
     component Label2: Text {
@@ -1677,21 +1574,32 @@ ShellRoot {
         id: b
         property string text: ""
         property bool primary: false
-        property bool danger: false
         signal clicked()
-        implicitWidth: bt.implicitWidth + 40
-        implicitHeight: 42
-        radius: 21
-        opacity: enabled ? 1 : 0.34
+        implicitWidth: bt.implicitWidth + 36
+        implicitHeight: 40
+        radius: 20
+        opacity: enabled ? 1 : 0.36
         color: primary ? app.ink : (bm.containsMouse ? app.surface2 : app.surface)
         border.color: primary ? "transparent" : (bm.containsMouse ? app.borderStrong : app.border)
         border.width: 1
-        scale: bm.pressed ? 0.97 : (bm.containsMouse && enabled ? 1.02 : 1)
-        Behavior on scale { NumberAnimation { duration: app.fast; easing.type: Easing.OutCubic } }
         Behavior on color { ColorAnimation { duration: app.fast } }
-        Behavior on opacity { NumberAnimation { duration: app.base } }
-        Label2 { id: bt; anchors.centerIn: parent; text: b.text; size: 13; weight: Font.DemiBold; color: b.primary ? app.onInk : app.ink }
-        MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; enabled: b.enabled; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: b.clicked() }
+        Behavior on opacity { NumberAnimation { duration: app.fast } }
+        Label2 {
+            id: bt
+            anchors.centerIn: parent
+            text: b.text
+            size: 13
+            weight: Font.DemiBold
+            color: b.primary ? app.onInk : app.ink
+        }
+        MouseArea {
+            id: bm
+            anchors.fill: parent
+            hoverEnabled: true
+            enabled: b.enabled
+            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: b.clicked()
+        }
     }
 
     component Chip: Rectangle {
@@ -1706,8 +1614,21 @@ ShellRoot {
         color: active ? app.ink : (cm.containsMouse ? app.surface2 : app.surface)
         border.color: active ? "transparent" : app.border
         border.width: 1
-        Label2 { id: ct; anchors.centerIn: parent; text: c.text; size: 12; color: c.active ? app.onInk : app.ink; weight: c.active ? Font.DemiBold : Font.Medium }
-        MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: c.clicked() }
+        Label2 {
+            id: ct
+            anchors.centerIn: parent
+            text: c.text
+            size: 12
+            color: c.active ? app.onInk : app.ink
+            weight: c.active ? Font.DemiBold : Font.Medium
+        }
+        MouseArea {
+            id: cm
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: c.clicked()
+        }
     }
 
     component BigChoice: Rectangle {
@@ -1716,32 +1637,30 @@ ShellRoot {
         property string subtitle: ""
         property bool active: false
         signal clicked()
-        implicitWidth: 220
-        implicitHeight: 88
-        radius: 16
-        scale: bcm.pressed ? 0.98 : 1
-        Behavior on color { ColorAnimation { duration: app.base } }
+        implicitWidth: 200
+        implicitHeight: 82
+        radius: 14
+        Behavior on color { ColorAnimation { duration: app.fast } }
         Behavior on border.color { ColorAnimation { duration: app.fast } }
-        Behavior on scale { NumberAnimation { duration: app.fast } }
         color: active ? app.ink : (bcm.containsMouse ? app.surfaceHover : app.surface)
         border.color: active ? "transparent" : (bcm.containsMouse ? app.borderStrong : app.border)
         border.width: 1
 
         RowLayout {
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.margins: 14
             spacing: 10
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 3
+                spacing: 2
                 Label2 { text: bc.title; size: 14; weight: Font.Bold; color: bc.active ? app.onInk : app.ink; Layout.fillWidth: true; cut: true }
-                Label2 { text: bc.subtitle; size: 11; color: bc.active ? app.onInk : app.ink3; opacity: bc.active ? 0.78 : 1; Layout.fillWidth: true; wrap: true }
+                Label2 { text: bc.subtitle; size: 11; color: bc.active ? app.onInk : app.ink3; opacity: bc.active ? 0.72 : 1; Layout.fillWidth: true; wrap: true }
             }
             Rectangle {
                 visible: bc.active
-                width: 22; height: 22; radius: 11
-                color: Qt.alpha(app.onInk, 0.16)
-                Label2 { anchors.centerIn: parent; text: "✓"; size: 11; weight: Font.Bold; color: app.onInk }
+                width: 20; height: 20; radius: 10
+                color: Qt.alpha(app.onInk, 0.14)
+                Label2 { anchors.centerIn: parent; text: "✓"; size: 10; weight: Font.Bold; color: app.onInk }
             }
         }
         MouseArea { id: bcm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bc.clicked() }
@@ -1751,17 +1670,32 @@ ShellRoot {
         id: r2
         property string title: ""
         property bool active: false
+        property bool ltrText: false
         signal clicked()
         implicitHeight: 34
         radius: 8
         color: active ? app.surface2 : (r2m.containsMouse ? app.surfaceHover : "transparent")
-        Label2 {
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
+        RowLayout {
+            anchors.fill: parent
             anchors.leftMargin: 12
-            text: (r2.active ? "✓  " : "") + r2.title
-            weight: r2.active ? Font.DemiBold : Font.Normal
-            size: 12
+            anchors.rightMargin: 12
+            spacing: 8
+            LayoutMirroring.enabled: r2.ltrText ? false : app.rtl
+            Label2 {
+                text: r2.active ? "✓" : ""
+                visible: r2.active
+                weight: Font.Bold
+                size: 12
+                color: app.ink
+            }
+            Label2 {
+                Layout.fillWidth: true
+                text: r2.title
+                weight: r2.active ? Font.DemiBold : Font.Normal
+                size: 12
+                color: r2.active ? app.ink : app.ink2
+                horizontalAlignment: Text.AlignLeft
+            }
         }
         MouseArea { id: r2m; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: r2.clicked() }
     }
@@ -1771,10 +1705,10 @@ ShellRoot {
         property var d: ({})
         property bool active: false
         signal clicked()
-        implicitHeight: 78
-        radius: 16
-        Behavior on color { ColorAnimation { duration: app.base } }
-        Behavior on border.color { ColorAnimation { duration: app.base } }
+        implicitHeight: 74
+        radius: 14
+        Behavior on color { ColorAnimation { duration: app.fast } }
+        Behavior on border.color { ColorAnimation { duration: app.fast } }
         color: active ? app.surface2 : (drm.containsMouse ? app.surfaceHover : app.surface)
         border.color: active ? app.ink : app.border
         border.width: active ? 1.5 : 1
@@ -1788,7 +1722,7 @@ ShellRoot {
                 spacing: 8
                 Label2 { text: (dr.d.model || dr.d.path); size: 13; weight: Font.Bold }
                 Pill { text: app.diskTypeLabel(dr.d) }
-                Label2 { text: dr.d.path; size: 12; color: app.ink3 }
+                Label2 { text: dr.d.path; size: 12; color: app.ink3; LayoutMirroring.enabled: false }
                 Label2 {
                     visible: dr.d.systems && dr.d.systems.length > 0
                     text: "·  " + (dr.d.systems ? dr.d.systems.join("، ") : "")
@@ -1799,8 +1733,8 @@ ShellRoot {
             }
             Rectangle {
                 Layout.fillWidth: true
-                height: 8
-                radius: 4
+                height: 7
+                radius: 3.5
                 color: app.bg
                 border.color: app.border
                 clip: true
@@ -1814,9 +1748,9 @@ ShellRoot {
                             required property var modelData
                             width: Math.max(4, (dr.width - 36) * modelData.size / Math.max(1, dr.d.size))
                             height: parent.height
-                            radius: 3
-                            color: modelData.os === "windows" ? Qt.alpha(app.ink, 0.55)
-                                 : (modelData.os === "linux" ? Qt.alpha(app.ink, 0.32) : Qt.alpha(app.ink, 0.14))
+                            radius: 2.5
+                            color: modelData.os === "windows" ? Qt.rgba(1, 1, 1, 0.55)
+                                 : (modelData.os === "linux" ? Qt.rgba(1, 1, 1, 0.30) : Qt.rgba(1, 1, 1, 0.14))
                         }
                     }
                 }
@@ -1830,9 +1764,10 @@ ShellRoot {
         property alias text: ti.text
         property string placeholder: ""
         property int echo: TextInput.Normal
+        property bool ltrText: false
         signal editedByUser()
         implicitHeight: 42
-        radius: 11
+        radius: 10
         color: app.bg
         border.color: ti.activeFocus ? app.ink : app.border
         border.width: ti.activeFocus ? 1.5 : 1
@@ -1843,7 +1778,8 @@ ShellRoot {
             anchors.leftMargin: 12
             anchors.rightMargin: 12
             verticalAlignment: TextInput.AlignVCenter
-            horizontalAlignment: TextInput.AlignLeft
+            horizontalAlignment: f.ltrText ? TextInput.AlignLeft : TextInput.AlignLeft
+            LayoutMirroring.enabled: f.ltrText ? false : app.rtl
             echoMode: f.echo
             color: app.ink
             font.family: app.font
@@ -1853,7 +1789,7 @@ ShellRoot {
             Text {
                 anchors.fill: parent
                 verticalAlignment: Text.AlignVCenter
-                horizontalAlignment: Text.AlignLeft
+                horizontalAlignment: f.ltrText ? Text.AlignLeft : Text.AlignLeft
                 visible: ti.text.length === 0
                 text: f.placeholder
                 color: app.ink3

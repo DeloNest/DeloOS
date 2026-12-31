@@ -6,7 +6,7 @@
 
 pkgname=deloway-settings
 pkgver=2026.12.31
-pkgrel=1
+pkgrel=2
 pkgdesc="DeloOS system defaults (login screen, zram, DDC/CI, hotspot, firewall profile, repository)"
 arch=('any')
 url="https://github.com/DeloNest/DeloOS"
@@ -17,7 +17,7 @@ source=()
 
 package() {
   cd "$startdir/files"
-  find etc -type f | while read -r f; do
+  find etc usr -type f 2>/dev/null | while read -r f; do
     mode=644
     [[ "$f" == *dispatcher.d/* ]] && mode=755
     install -Dm"$mode" "$f" "$pkgdir/$f"

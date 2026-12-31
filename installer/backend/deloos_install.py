@@ -355,6 +355,10 @@ def build(a: dict) -> dict:
         "/usr/share/deloway/config/deloway.json > /home/%s/.config/deloway/deloway.json"
         % (shlex.quote(lang), shlex.quote(json.dumps(keyboard)), name),
         f"chown -R {name}:{name} /home/{name}/.config /home/{name}/.cache /home/{name}/.local",
+        # Silent monochrome boot splash (Plymouth) on the installed system.
+        "grep -q '\\bplymouth\\b' /etc/mkinitcpio.conf || sed -i 's/^\\(HOOKS=([^)]*\\)\\budev\\b/\\1udev plymouth/' /etc/mkinitcpio.conf",
+        "command -v plymouth >/dev/null 2>&1 && mkinitcpio -P || true",
+        "if [ -f /etc/default/grub ]; then grep -q 'splash' /etc/default/grub || sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=\"\\([^\"]*\\)\"/GRUB_CMDLINE_LINUX_DEFAULT=\"\\1 quiet splash loglevel=3 rd.systemd.show_status=auto rd.udev.log_level=3 vt.global_cursor_default=0\"/' /etc/default/grub; grub-mkconfig -o /boot/grub/grub.cfg || true; fi",
     ]
     fullname = " ".join(str(u.get("fullname") or "").splitlines()).strip()
     if fullname:

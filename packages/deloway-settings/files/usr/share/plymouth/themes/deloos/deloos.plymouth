@@ -1,0 +1,20 @@
+[Plymouth Theme]
+Name=DeloOS
+Description=DeloOS monochrome boot splash
+ModuleName=two-step
+
+[two-step]
+ImageDir=/usr/share/plymouth/themes/deloos
+Font=Cairo 12
+TitleFont=Cairo 16
+HorizontalAlignment=.5
+VerticalAlignment=.5
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.5
+Transition=fade-over
+TransitionDuration=0.25
+BackgroundStartColor=0x070709
+BackgroundEndColor=0x070709
+ProgressBarBackgroundColor=0x1a1a20
+ProgressBarForegroundColor=0xf5f5f7
+MessageBelowAnimation=true

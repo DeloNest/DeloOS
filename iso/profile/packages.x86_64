@@ -135,6 +135,7 @@ deloway-shell
 deloway-settings
 deloos-installer
 deloway-icon-theme
+plymouth
 dconf
 gsettings-desktop-schemas
 adw-gtk-theme
