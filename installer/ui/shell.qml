@@ -23,7 +23,7 @@ ShellRoot {
     readonly property color ink: "#f5f5f7"
     readonly property color ink2: Qt.rgba(1, 1, 1, 0.72)
     readonly property color ink3: Qt.rgba(1, 1, 1, 0.46)
-    readonly property color onInk: "#070709"
+    readonly property color inkInverse: "#070709"
     readonly property color danger: "#e5484d"
     readonly property color warn: "#d99b26"
     readonly property string font: "Cairo"
@@ -521,7 +521,7 @@ ShellRoot {
                                         Label2 {
                                             anchors.centerIn: parent
                                             visible: parent.parent.parent.done
-                                            text: "✓"; size: 10; weight: Font.Bold; color: app.onInk
+                                            text: "✓"; size: 10; weight: Font.Bold; color: app.inkInverse
                                         }
                                     }
 
@@ -574,7 +574,7 @@ ShellRoot {
                                             text: modelData[1]
                                             size: 12
                                             weight: parent.active ? Font.DemiBold : Font.Normal
-                                            color: parent.active ? app.onInk : app.ink2
+                                            color: parent.active ? app.inkInverse : app.ink2
                                         }
                                         MouseArea {
                                             id: lgMa
@@ -1387,7 +1387,7 @@ ShellRoot {
                             border.color: parent.at >= parent.me ? app.ink : app.borderStrong
                             border.width: 1.5
                             Behavior on color { ColorAnimation { duration: app.base } }
-                            Label2 { anchors.centerIn: parent; visible: parent.parent.at > parent.parent.me; text: "✓"; size: 10; weight: Font.Bold; color: app.onInk }
+                            Label2 { anchors.centerIn: parent; visible: parent.parent.at > parent.parent.me; text: "✓"; size: 10; weight: Font.Bold; color: app.inkInverse }
                             SequentialAnimation on opacity {
                                 running: parent.at === parent.me
                                 loops: Animation.Infinite
@@ -1480,7 +1480,7 @@ ShellRoot {
                 opacity: app.step === 6 ? 1 : 0
                 Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack } }
                 Behavior on opacity { NumberAnimation { duration: app.base } }
-                Label2 { anchors.centerIn: parent; text: "✓"; size: 34; weight: Font.Bold; color: app.onInk }
+                Label2 { anchors.centerIn: parent; text: "✓"; size: 34; weight: Font.Bold; color: app.inkInverse }
             }
 
             Label2 {
@@ -1590,7 +1590,7 @@ ShellRoot {
             text: b.text
             size: 13
             weight: Font.DemiBold
-            color: b.primary ? app.onInk : app.ink
+            color: b.primary ? app.inkInverse : app.ink
         }
         MouseArea {
             id: bm
@@ -1619,7 +1619,7 @@ ShellRoot {
             anchors.centerIn: parent
             text: c.text
             size: 12
-            color: c.active ? app.onInk : app.ink
+            color: c.active ? app.inkInverse : app.ink
             weight: c.active ? Font.DemiBold : Font.Medium
         }
         MouseArea {
@@ -1653,14 +1653,14 @@ ShellRoot {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                Label2 { text: bc.title; size: 14; weight: Font.Bold; color: bc.active ? app.onInk : app.ink; Layout.fillWidth: true; cut: true }
-                Label2 { text: bc.subtitle; size: 11; color: bc.active ? app.onInk : app.ink3; opacity: bc.active ? 0.72 : 1; Layout.fillWidth: true; wrap: true }
+                Label2 { text: bc.title; size: 14; weight: Font.Bold; color: bc.active ? app.inkInverse : app.ink; Layout.fillWidth: true; cut: true }
+                Label2 { text: bc.subtitle; size: 11; color: bc.active ? app.inkInverse : app.ink3; opacity: bc.active ? 0.72 : 1; Layout.fillWidth: true; wrap: true }
             }
             Rectangle {
                 visible: bc.active
                 width: 20; height: 20; radius: 10
-                color: Qt.alpha(app.onInk, 0.14)
-                Label2 { anchors.centerIn: parent; text: "✓"; size: 10; weight: Font.Bold; color: app.onInk }
+                color: Qt.alpha(app.inkInverse, 0.14)
+                Label2 { anchors.centerIn: parent; text: "✓"; size: 10; weight: Font.Bold; color: app.inkInverse }
             }
         }
         MouseArea { id: bcm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bc.clicked() }
