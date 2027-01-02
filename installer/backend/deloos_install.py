@@ -46,7 +46,7 @@ MIN_SYSTEM = 25 * GiB                 # smallest space DeloOS is installed on
 BOOT_SIZE = 1 * GiB
 REPO_URL = os.environ.get("DELOOS_REPO_URL", "https://github.com/DeloNest/DeloOS/releases/download/repo-$arch")
 BTRFS_SUBVOLS = [("@", "/"), ("@home", "/home"), ("@log", "/var/log"), ("@pkg", "/var/cache/pacman/pkg")]
-SERVICES = ["NetworkManager", "bluetooth", "sddm", "power-profiles-daemon", "ufw", "fstrim.timer", "grub-btrfsd"]
+SERVICES = ["NetworkManager", "systemd-resolved", "bluetooth", "sddm", "power-profiles-daemon", "ufw", "fstrim.timer", "grub-btrfsd"]
 
 
 def out(obj):
@@ -356,6 +356,8 @@ def build(a: dict) -> dict:
         "/usr/share/deloway/config/deloway.json > /home/%s/.config/deloway/deloway.json"
         % (shlex.quote(lang), shlex.quote(json.dumps(keyboard)), name),
         f"chown -R {name}:{name} /home/{name}/.config /home/{name}/.cache /home/{name}/.local",
+        # Local DNS caching stub resolver (paired with systemd-resolved in SERVICES).
+        "ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf",
         # Silent monochrome boot splash (Plymouth) on the installed system.
         "grep -q '\\bplymouth\\b' /etc/mkinitcpio.conf || sed -i 's/^\\(HOOKS=([^)]*\\)\\budev\\b/\\1udev plymouth/' /etc/mkinitcpio.conf",
         "command -v plymouth-set-default-theme >/dev/null 2>&1 && plymouth-set-default-theme deloos || true",
@@ -393,7 +395,7 @@ def build(a: dict) -> dict:
         "custom_commands": commands,
         "silent": True,
     }
-    creds = {"users": [{"username": name, "!password": u["password"], "sudo": True, "groups": []}]}
+    creds = {"users": [{"username": name, "!password": u["password"], "sudo": True, "groups": ["i2c", "video"]}]}
     if dcfg.get("disk_encryption"):
         creds["encryption_password"] = a["disk"]["encryption_password"]
     return {"summary": summary, "warnings": warnings, "config": config, "creds": creds}

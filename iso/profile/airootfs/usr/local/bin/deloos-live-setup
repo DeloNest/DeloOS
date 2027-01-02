@@ -11,7 +11,7 @@ if [ "$(fc-match -f '%{family}' Cairo 2>/dev/null || true)" != "Cairo" ]; then
     fc-cache -frs >/dev/null 2>&1 || true
 fi
 if ! id "$U" >/dev/null 2>&1; then
-    useradd -m -G wheel,video,audio,input,network -s /bin/bash -c "DeloOS Live" "$U"
+    useradd -m -G wheel,video,audio,input,network,i2c -s /bin/bash -c "DeloOS Live" "$U"
     passwd -d "$U" >/dev/null
 fi
 H=/home/$U

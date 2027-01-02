@@ -4,8 +4,8 @@
 # backend that drives archinstall.
 
 pkgname=deloos-installer
-pkgver=2026.12.31
-pkgrel=4
+pkgver=2027.01.02
+pkgrel=1
 pkgdesc="DeloOS installer: disks, partitions, encryption, user — installed by archinstall"
 arch=('any')
 url="https://github.com/DeloNest/DeloOS"

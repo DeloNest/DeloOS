@@ -131,6 +131,10 @@ class Plans(unittest.TestCase):
         self.assertIn("flatpak remote-add --if-not-exists flathub", cmds)
         self.assertIn("mkdir -p /etc/sddm.conf.d", cmds)
         self.assertIn("grub-btrfsd", b["config"]["services"])
+        self.assertIn("systemd-resolved", b["config"]["services"])
+        self.assertIn("ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf", cmds)
+        self.assertIn("i2c", b["creds"]["users"][0]["groups"])
+        self.assertIn("video", b["creds"]["users"][0]["groups"])
 
 
 class Progress(unittest.TestCase):
@@ -155,7 +159,7 @@ class Progress(unittest.TestCase):
     def test_stages_only_forward(self):
         seen = self.run_lines(["Creating partitions: /dev/vda", "Adding bootloader Grub to /dev/vda1",
                                "Wiping partitions and metadata: /dev/vda"])
-        self.assertEqual(seen, [10, 85, 85])
+        self.assertEqual(seen, [10, 88, 88])
 
 
 class AgainstArchinstall(unittest.TestCase):

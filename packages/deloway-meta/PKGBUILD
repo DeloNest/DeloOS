@@ -4,8 +4,8 @@
 # The graphics driver comes from deloway-hw-{nvidia,amd,intel} (picked by the installer).
 
 pkgname=deloway-meta
-pkgver=2026.12.31
-pkgrel=3
+pkgver=2027.01.02
+pkgrel=1
 pkgdesc="DeloOS: the complete DeloWay desktop"
 arch=('any')
 url="https://github.com/DeloNest/DeloOS"

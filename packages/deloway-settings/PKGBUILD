@@ -5,13 +5,14 @@
 # profile and the [deloos] repository. Services are enabled by the installer.
 
 pkgname=deloway-settings
-pkgver=2026.12.31
-pkgrel=4
-pkgdesc="DeloOS system defaults (login screen, zram, DDC/CI, hotspot, firewall profile, repository)"
+pkgver=2027.01.02
+pkgrel=1
+pkgdesc="DeloOS system defaults (login screen, zram, DDC/CI, network tuning, hotspot, firewall profile, repository)"
 arch=('any')
 url="https://github.com/DeloNest/DeloOS"
 license=('GPL-3.0-only')
-depends=(deloway-shell sddm zram-generator ufw networkmanager pacman-contrib polkit)
+depends=(deloway-shell sddm zram-generator ufw networkmanager pacman-contrib polkit i2c-tools)
+install=deloway-settings.install
 backup=(etc/sddm.conf.d/10-deloos.conf etc/systemd/zram-generator.conf etc/pacman.d/deloos-mirrorlist)
 source=()
 

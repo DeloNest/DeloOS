@@ -21,10 +21,12 @@ jobs:
       - name: Prepare Arch
         run: |
           grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
-          pacman -Syu --noconfirm --needed base-devel git sudo gnupg nodejs libatomic github-cli   # nodejs+libatomic: spicetify-cli/pnpm needs them
+          pacman -Syu --noconfirm --needed base-devel git sudo gnupg nodejs libatomic github-cli python   # nodejs+libatomic: spicetify-cli/pnpm needs them
           useradd -m builder
           echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
       - uses: actions/checkout@v4
+      - name: Run installer unit tests
+        run: python3 -m unittest discover -s installer/backend -p 'test_*.py' -v
       - name: Trust the DeloOS key (packages built here are installed here too)
         run: |
           pacman-key --init

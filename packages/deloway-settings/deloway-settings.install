@@ -1,0 +1,44 @@
+_deloos_apply_settings() {
+  # Ensure i2c group exists for DDC/CI external monitor brightness
+  command -v systemd-sysusers >/dev/null 2>&1 && systemd-sysusers >/dev/null 2>&1 || true
+
+  # Load i2c-dev and apply udev rules immediately on upgraded systems
+  modprobe i2c-dev 2>/dev/null || true
+  if command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload-rules >/dev/null 2>&1 || true
+    udevadm trigger --subsystem-match=i2c-dev >/dev/null 2>&1 || true
+  fi
+
+  # Apply TCP MTU probing & BBR sysctl settings
+  command -v sysctl >/dev/null 2>&1 && sysctl --system >/dev/null 2>&1 || true
+
+  # Prefer IPv4 over broken/slow IPv6 without owning glibc's /etc/gai.conf
+  if [ -f /etc/gai.conf ] && ! grep -qE '^[[:space:]]*precedence[[:space:]]+::ffff:0:0/96[[:space:]]+100\b' /etc/gai.conf; then
+    if grep -qE '^[[:space:]]*#[[:space:]]*precedence[[:space:]]+::ffff:0:0/96[[:space:]]+100\b' /etc/gai.conf; then
+      sed -i -E 's|^[[:space:]]*#[[:space:]]*(precedence[[:space:]]+::ffff:0:0/96[[:space:]]+100\b)|\1|' /etc/gai.conf
+    else
+      printf '\n# DeloOS: prefer IPv4 over slow/broken IPv6 paths\nprecedence ::ffff:0:0/96  100\n' >> /etc/gai.conf
+    fi
+  fi
+
+  # Enable local DNS caching via systemd-resolved
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl enable systemd-resolved.service >/dev/null 2>&1 || true
+    # Only activate live services and stub symlink outside chroot/ISO build roots
+    if ! systemd-detect-virt --chroot >/dev/null 2>&1; then
+      systemctl start systemd-resolved.service >/dev/null 2>&1 || true
+      if [ -e /run/systemd/resolve/stub-resolv.conf ] && [ ! -L /etc/resolv.conf ]; then
+        ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+      fi
+      systemctl reload NetworkManager.service >/dev/null 2>&1 || true
+    fi
+  fi
+}
+
+post_install() {
+  _deloos_apply_settings
+}
+
+post_upgrade() {
+  _deloos_apply_settings
+}
